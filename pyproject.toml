@@ -1,0 +1,24 @@
+[project]
+name = "cmdrive"
+version = "0.1.0"
+description = "Causal multimodal reinforcement learning for automated driving"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "metadrive-simulator @ git+https://github.com/metadriverse/metadrive.git@20057ec69f622f0f2657141ec6d460a729b703d9",
+    "stable-baselines3==2.9.2",
+    "torch",
+    "numpy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["cmdrive"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

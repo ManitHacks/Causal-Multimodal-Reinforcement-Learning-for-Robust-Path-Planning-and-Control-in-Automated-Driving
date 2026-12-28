@@ -1,0 +1,16 @@
+{"steps": 32, "minutes": 0.0, "r": 108.958, "l": 7.0, "arrive_dest": 0.0, "crash": 1.0, "out_of_road": 0.0, "max_step": 0.0, "route_completion": 0.427, "blocked_share": 0.249, "kl": null}
+{"steps": 2032, "minutes": 0.8, "r": 241.175, "l": 16.49, "arrive_dest": 0.22, "crash": 0.26, "out_of_road": 0.0, "max_step": 0.52, "route_completion": 0.764, "blocked_share": 0.512, "kl": 0.007}
+{"steps": 4032, "minutes": 1.6, "r": 250.346, "l": 16.87, "arrive_dest": 0.4, "crash": 0.18, "out_of_road": 0.0, "max_step": 0.43, "route_completion": 0.813, "blocked_share": 0.494, "kl": 0.0104}
+{"steps": 6032, "minutes": 2.4, "r": 249.762, "l": 17.16, "arrive_dest": 0.36, "crash": 0.19, "out_of_road": 0.0, "max_step": 0.45, "route_completion": 0.819, "blocked_share": 0.494, "kl": 0.0051}
+{"steps": 8032, "minutes": 3.2, "r": 265.561, "l": 17.69, "arrive_dest": 0.43, "crash": 0.12, "out_of_road": 0.0, "max_step": 0.45, "route_completion": 0.848, "blocked_share": 0.563, "kl": 0.0024}
+{"steps": 10032, "minutes": 3.9, "r": 261.905, "l": 17.32, "arrive_dest": 0.37, "crash": 0.17, "out_of_road": 0.0, "max_step": 0.46, "route_completion": 0.833, "blocked_share": 0.51, "kl": 0.0009}
+{"steps": 12032, "minutes": 4.7, "r": 264.8, "l": 17.12, "arrive_dest": 0.42, "crash": 0.17, "out_of_road": 0.0, "max_step": 0.41, "route_completion": 0.836, "blocked_share": 0.484, "kl": 0.0036}
+{"steps": 14032, "minutes": 5.5, "r": 263.033, "l": 17.02, "arrive_dest": 0.36, "crash": 0.21, "out_of_road": 0.0, "max_step": 0.43, "route_completion": 0.824, "blocked_share": 0.536, "kl": 0.0032}
+{"steps": 16032, "minutes": 6.4, "r": 279.326, "l": 17.69, "arrive_dest": 0.49, "crash": 0.11, "out_of_road": 0.0, "max_step": 0.4, "route_completion": 0.879, "blocked_share": 0.542, "kl": 0.0021}
+{"steps": 18032, "minutes": 7.3, "r": 272.669, "l": 17.74, "arrive_dest": 0.4, "crash": 0.11, "out_of_road": 0.01, "max_step": 0.49, "route_completion": 0.847, "blocked_share": 0.528, "kl": 0.0027}
+{"steps": 20032, "minutes": 8.2, "r": 286.936, "l": 17.75, "arrive_dest": 0.5, "crash": 0.06, "out_of_road": 0.0, "max_step": 0.44, "route_completion": 0.88, "blocked_share": 0.517, "kl": 0.0024}
+{"steps": 22032, "minutes": 9.1, "r": 288.72, "l": 17.31, "arrive_dest": 0.57, "crash": 0.05, "out_of_road": 0.0, "max_step": 0.38, "route_completion": 0.898, "blocked_share": 0.549, "kl": 0.0012}
+{"steps": 24032, "minutes": 10.0, "r": 269.071, "l": 17.56, "arrive_dest": 0.47, "crash": 0.11, "out_of_road": 0.0, "max_step": 0.42, "route_completion": 0.854, "blocked_share": 0.571, "kl": 0.0032}
+{"steps": 26032, "minutes": 10.9, "r": 269.168, "l": 17.58, "arrive_dest": 0.48, "crash": 0.06, "out_of_road": 0.0, "max_step": 0.46, "route_completion": 0.87, "blocked_share": 0.558, "kl": 0.0033}
+{"steps": 28032, "minutes": 11.8, "r": 284.245, "l": 18.04, "arrive_dest": 0.55, "crash": 0.03, "out_of_road": 0.01, "max_step": 0.42, "route_completion": 0.9, "blocked_share": 0.589, "kl": 0.0001}
+{"steps": 30032, "minutes": 12.7, "r": 279.33, "l": 17.5, "arrive_dest": 0.49, "crash": 0.1, "out_of_road": 0.0, "max_step": 0.41, "route_completion": 0.877, "blocked_share": 0.518, "kl": 0.0}

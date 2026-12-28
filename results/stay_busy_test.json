@@ -1,0 +1,1021 @@
+{
+ "model": "stay",
+ "split": "test",
+ "roads": 100,
+ "arrived": 30,
+ "crash": 0,
+ "out_of_road": 0,
+ "passed": 82,
+ "lane_changes": 0,
+ "seconds": 55.4,
+ "arrived_95ci": [
+  0.219,
+  0.396
+ ],
+ "crash_95ci": [
+  0.0,
+  0.037
+ ],
+ "episodes": [
+  {
+   "road": 0,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 1,
+   "night": true,
+   "seconds": 30.7,
+   "passed": 3,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 2,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 3,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 4,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 5,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 6,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 7,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 8,
+   "night": true,
+   "seconds": 41.2,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 9,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 10,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 11,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 12,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 13,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 14,
+   "night": false,
+   "seconds": 55.2,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 15,
+   "night": true,
+   "seconds": 29.8,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 16,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 17,
+   "night": true,
+   "seconds": 57.3,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 18,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 19,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 20,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 21,
+   "night": true,
+   "seconds": 46.2,
+   "passed": 3,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 22,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 23,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 24,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 25,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 26,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 27,
+   "night": true,
+   "seconds": 51.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 28,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 29,
+   "night": true,
+   "seconds": 30.4,
+   "passed": 3,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 30,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 31,
+   "night": true,
+   "seconds": 58.2,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 32,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 33,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 34,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 35,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 36,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 37,
+   "night": true,
+   "seconds": 56.7,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 38,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 39,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 40,
+   "night": false,
+   "seconds": 38.2,
+   "passed": 4,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 41,
+   "night": true,
+   "seconds": 30.0,
+   "passed": 3,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 42,
+   "night": false,
+   "seconds": 28.2,
+   "passed": 3,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 43,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 44,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 45,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 46,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 47,
+   "night": true,
+   "seconds": 53.8,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 48,
+   "night": true,
+   "seconds": 44.4,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 49,
+   "night": true,
+   "seconds": 39.5,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 50,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 51,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 52,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 53,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 54,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 55,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 56,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 57,
+   "night": false,
+   "seconds": 55.1,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 58,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 59,
+   "night": false,
+   "seconds": 41.2,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 60,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 61,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 62,
+   "night": true,
+   "seconds": 56.7,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 63,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 64,
+   "night": false,
+   "seconds": 26.6,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 65,
+   "night": true,
+   "seconds": 58.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 66,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 67,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 68,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 69,
+   "night": true,
+   "seconds": 47.8,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 70,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 71,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 72,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 73,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 74,
+   "night": false,
+   "seconds": 47.4,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 75,
+   "night": true,
+   "seconds": 53.1,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 76,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 77,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 78,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 79,
+   "night": true,
+   "seconds": 28.9,
+   "passed": 3,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 80,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 81,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 82,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 83,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 84,
+   "night": false,
+   "seconds": 46.4,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 85,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 86,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 87,
+   "night": false,
+   "seconds": 43.5,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 88,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 89,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 90,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 91,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 2,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 92,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 93,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 94,
+   "night": false,
+   "seconds": 40.0,
+   "passed": 3,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 95,
+   "night": true,
+   "seconds": 52.7,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 96,
+   "night": false,
+   "seconds": 50.3,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": true,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 97,
+   "night": false,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 98,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 1,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  },
+  {
+   "road": 99,
+   "night": true,
+   "seconds": 60.0,
+   "passed": 0,
+   "lane_changes": 0,
+   "arrived": false,
+   "crash": false,
+   "out_of_road": false
+  }
+ ]
+}

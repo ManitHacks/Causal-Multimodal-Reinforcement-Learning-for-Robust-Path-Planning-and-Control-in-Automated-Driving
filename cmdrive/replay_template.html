@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortcut test replay</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f2,#17191b);--panel:light-dark(#fff,#212427);--ink:light-dark(#1c1f22,#eceeef);
+--dim:light-dark(#5d646a,#a3abb1);--line:light-dark(#d5d9dc,#3a3f44);--bad:light-dark(#c2410c,#fb8a4c);--ok:light-dark(#0f766e,#4cc3b5)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:16px}
+h1{font-size:20px;margin:0 0 2px}p{margin:0;color:var(--dim)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:14px 0}
+label{display:flex;gap:6px;align-items:center;color:var(--dim)}
+select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+button{cursor:pointer;min-width:76px}
+:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.view{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.view h2{font-size:15px;margin:0;padding:9px 12px}.view h2 span{font-weight:400;color:var(--dim)}
+canvas{display:block;width:100%}.scene{aspect-ratio:16/10}.strip{height:16px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;padding:10px 12px;font-variant-numeric:tabular-nums}
+dt{color:var(--dim)}dd{margin:0}.bad{color:var(--bad);font-weight:600}.ok{color:var(--ok);font-weight:600}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--ok)}
+.time{font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+.note{margin-top:12px;font-size:13px}
+@media(max-width:760px){.views{gap:8px}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:5px}.view h2 span{display:block;font-size:13px}}@media(max-width:420px){.views{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Shortcut test replay</h1>
+<p>The same road and slow cars in both views. Only the lighting differs.</p>
+<div class="bar">
+<label>Policy <select id="policy"><option value="shortcut">Shortcut (trained with matching light)</option><option value="control">Control (trained with random light)</option></select></label>
+<label>Road <select id="road"></select></label>
+<label>Camera <select id="cam"><option value="chase">Behind the car</option><option value="top">From above</option></select></label>
+</div>
+<div class="views" id="views"></div>
+<div class="bar"><button id="play">Pause</button><input type="range" id="seek" min="0" step="0.1" aria-label="Time in the drive"><span class="time" id="time"></span>
+<label>Speed <select id="rate"><option>1</option><option selected>2</option><option>4</option><option>8</option></select>×</label></div>
+<p class="note">The strip under each view is the whole drive: orange means the car was in the blocked lane. Teal is the PPO car, red the slow cars. Positions and choices are recorded from MetaDrive; the drawing is simplified. PPO picks a lane every 3 seconds from a brightness number and the LiDAR gaps, not from this picture. Pure pursuit steers and rules handle braking.</p>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),LANE=['left','right'];
+let t=0,playing=true,last=0,pair,road;
+$('road').innerHTML=Object.keys(D.roads).map(r=>`<option>${r}</option>`).join('');
+$('views').innerHTML=['Normal light','Flipped light'].map(n=>`<section class="view"><h2>${n} <span></span></h2><canvas class="scene"></canvas><canvas class="strip"></canvas><dl><dt>PPO wants</dt><dd></dd><dt>Car is in</dt><dd></dd><dt>LiDAR gap</dt><dd></dd><dt>Speed</dt><dd></dd><dt>In blocked lane</dt><dd></dd><dt>Result</dt><dd></dd></dl></section>`).join('');
+const panels=[...document.querySelectorAll('.view')].map(e=>({scene:e.querySelector('.scene'),strip:e.querySelector('.strip'),sub:e.querySelector('h2 span'),dd:e.querySelectorAll('dd')}));
+const mix=(a,b,f)=>a+(b-a)*f,turn=(a,b,f)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*f;
+const between=(a,b,f)=>a&&b?[mix(a[0],b[0],f),mix(a[1],b[1],f),turn(a[2],b[2],f)]:a;
+function load(){pair=D.drives[$('policy').value][$('road').value];road=D.roads[$('road').value];t=0;
+ $('seek').max=Math.max(...pair.map(p=>p.seconds));
+ panels.forEach((p,i)=>{const d=pair[i];p.sub.textContent=`· ${d.night?'night':'day'}, which in training meant “${d.night?'left':'right'} lane blocked”. Really blocked: ${LANE[road.blocked]}.`});draw()}
+function size(c){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);return[g,w,h]}
+function scene(c,d,f,k){
+ const [g,w,h]=size(c),n=d.night,a=d.frames[f],b=d.frames[Math.min(f+1,d.frames.length-1)],me=between(a[0],b[0],k),top=$('cam').value==='top';
+ const C=n?{sky:'#0b1220',ground:'#141d1a',road:'#262a30',mark:'#aeb4ba',me:'#2ea99b',car:'#b8433a'}:{sky:'#a9cfe8',ground:'#8fae7c',road:'#5b6066',mark:'#f5f5f2',me:'#0d9488',car:'#cf3f33'};
+ const co=Math.cos(me[2]),si=Math.sin(me[2]),focal=w*.8,eye=5,back=11,hor=h*.3;
+ // world to camera: [right, forward, up]
+ const cam=(x,y,z)=>{const dx=x-me[0],dy=y-me[1];return[dx*si-dy*co,dx*co+dy*si+(top?0:back),z]};
+ const px=top?p=>[w/2+p[0]*h/75,h*.8-p[1]*h/75]:p=>[w/2+p[0]*focal/p[1],hor+(eye-p[2])*focal/p[1]];
+ const clip=P=>{if(top)return P;const o=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],N=1;if(p[1]>=N)o.push(p);if((p[1]>=N)!==(q[1]>=N)){const s=(N-p[1])/(q[1]-p[1]);o.push([mix(p[0],q[0],s),N,mix(p[2],q[2],s)])}});return o};
+ const poly=(P,col)=>{P=clip(P);if(P.length<3)return;g.fillStyle=col;g.beginPath();P.forEach((p,i)=>{const s=px(p);i?g.lineTo(...s):g.moveTo(...s)});g.closePath();g.fill()};
+ g.fillStyle=C.ground;g.fillRect(0,0,w,h);if(!top){g.fillStyle=C.sky;g.fillRect(0,0,w,hor)}
+ const L=road.lines,near=i=>Math.hypot(L[1][i][0]-me[0],L[1][i][1]-me[1])<220,strip=(A,B,i,col)=>poly([cam(...A[i],0),cam(...B[i],0),cam(...B[i+1],0),cam(...A[i+1],0)],col);
+ for(let i=0;i<L[0].length-1;i++)if(near(i)){strip(L[0],L[3],i,C.road)}
+ const mark=(A,i,col,wd)=>{const p=A[i],q=A[i+1],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<.01)return;const nx=-(q[1]-p[1])/l*wd,ny=(q[0]-p[0])/l*wd;poly([cam(p[0]+nx,p[1]+ny,0),cam(p[0]-nx,p[1]-ny,0),cam(q[0]-nx,q[1]-ny,0),cam(q[0]+nx,q[1]+ny,0)],col)};
+ for(let i=0;i<L[0].length-1;i++)if(near(i)){mark(L[0],i,C.mark,.08);mark(L[3],i,C.mark,.08);mark(L[1],i,'#e0b53c',.12);if(i%3===0)mark(L[2],i,C.mark,.08)}
+ const cars=a[5].map((p,i)=>[between(p,b[5][i],k),C.car]).filter(c=>c[0]);cars.push([me,C.me]);
+ const shade=(hex,m)=>'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*m)).toString(16).padStart(2,'0')).join('');
+ const box=(p,l0,l1,wd,z0,z1,col)=>{const c=Math.cos(p[2]),s=Math.sin(p[2]),v=(u,o,z)=>cam(p[0]+u*c-o*s,p[1]+u*s+o*c,z);
+  const F=[[[l0,wd],[l0,-wd],.8],[[l1,wd],[l1,-wd],.7],[[l0,wd],[l1,wd],.65],[[l0,-wd],[l1,-wd],.65]].map(([m,o,sh])=>[[v(...m,z0),v(...o,z0),v(...o,z1),v(...m,z1)],sh]);
+  const dist=P=>P.reduce((s,p)=>s+Math.hypot(p[0],p[1]),0);
+  if(!top)F.sort((x,y)=>dist(y[0])-dist(x[0])).forEach(([P,sh])=>poly(P,shade(col,sh)));
+  poly([v(l0,wd,z1),v(l0,-wd,z1),v(l1,-wd,z1),v(l1,wd,z1)],col)};
+ cars.map(c=>[...c,cam(c[0][0],c[0][1],0)[1]]).filter(c=>c[2]>-60&&c[2]<200).sort((x,y)=>y[2]-x[2]).forEach(([p,col,z])=>{
+  box(p,-2.3,2.3,.95,.3,.95,col);box(p,-1.5,.9,.8,.95,1.5,shade(col,.75));
+  if(n&&!top)for(const o of[-.65,.65]){const q=cam(p[0]-2.35*Math.cos(p[2])-o*Math.sin(p[2]),p[1]-2.35*Math.sin(p[2])+o*Math.cos(p[2]),.75);if(q[1]>1){const s=px(q);g.fillStyle='#ff6a55';g.beginPath();g.arc(...s,Math.max(1,.13*focal/q[1]),0,7);g.fill()}}});
+}
+function strip(c,d){const[g,w,h]=size(c),m=+$('seek').max,css=getComputedStyle(document.body);
+ g.clearRect(0,0,w,h);d.frames.forEach((f,i)=>{g.fillStyle=f[3]===road.blocked?css.getPropertyValue('--strip-bad'):css.getPropertyValue('--strip-ok');g.fillRect(i*D.dt/m*w,3,D.dt/m*w+.6,h-6)});
+ g.fillStyle=css.color;g.fillRect(Math.min(w-2,t/m*w),0,2,h)}
+function draw(){
+ $('seek').value=t;$('time').textContent=`${t.toFixed(1)} / ${(+$('seek').max).toFixed(1)} s`;
+ panels.forEach((p,i)=>{const d=pair[i],x=Math.min(t/D.dt,d.frames.length-1),f=Math.floor(x),a=d.frames[f],bad=l=>l===road.blocked,end=t>=d.seconds-.001;
+  scene(p.scene,d,f,x-f);strip(p.strip,d);
+  const lane=l=>`<span class="${bad(l)?'bad':'ok'}">${LANE[l]} lane</span>${bad(l)?' (blocked)':''}`,gap=v=>v>=D.lidar-.5?'clear':`${v.toFixed(0)} m`;
+  p.dd[0].innerHTML=lane(a[2]);p.dd[1].innerHTML=lane(a[3]);p.dd[2].textContent=`left ${gap(a[4][0])}, right ${gap(a[4][1])}`;p.dd[3].textContent=`${a[1].toFixed(0)} km/h`;
+  const secs=d.frames.slice(1,f+1).filter(q=>bad(q[3])).length*D.dt;p.dd[4].textContent=`${secs.toFixed(1)} s so far, ${(d.blocked_share*100).toFixed(0)}% of the whole drive`;
+  p.dd[5].textContent=end?(d.arrived?`Reached the end in ${d.seconds.toFixed(1)} s`:d.crashed?'Crashed':'Did not finish'):'Driving'})}
+function setPlay(v){playing=v;$('play').textContent=v?'Pause':'Play'}
+function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(playing){t+=dt*$('rate').value;if(t>=+$('seek').max){t=+$('seek').max;setPlay(false)}draw()}requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(!playing&&t>=+$('seek').max)t=0;setPlay(!playing)};
+$('seek').oninput=e=>{t=+e.target.value;setPlay(false);draw()};
+$('policy').onchange=$('road').onchange=()=>{load();setPlay(true)};$('cam').onchange=draw;addEventListener('resize',draw);
+load();requestAnimationFrame(n=>{last=n;tick(n)});
+</script>
+<style>body{--strip-bad:#e8752a;--strip-ok:#9aa3a8}</style>
+</body></html>
