@@ -114,3 +114,7 @@ What each model file is: [models](models/README.md). Training commands are in th
 ## Built with
 
 [MetaDrive](https://github.com/metadriverse/metadrive), [CARLA](https://carla.org), [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3) and [PyTorch](https://pytorch.org).
+
+## Licence
+
+[MIT](LICENSE) for the code and trained models. MetaDrive, CARLA and the CARLA scenes shown in the video keep their own licences.
