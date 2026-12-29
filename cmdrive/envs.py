@@ -4,7 +4,8 @@ import numpy as np
 from metadrive.envs import MetaDriveEnv
 
 # Each seed is one generated road with its own traffic. The two ranges never overlap.
-SPLITS = {"test": (0, 100), "train": (1000, 200)}  # split: (first seed, number of roads)
+# "check" is for choosing settings and "camera_test" for the final camera scores; neither is trained on
+SPLITS = {"test": (0, 100), "train": (1000, 200), "camera_train": (2000, 400), "check": (2400, 60), "camera_first": (3000, 100), "camera_test": (3100, 100)}  # split: (first seed, number of roads)
 
 OUTCOMES = ("arrive_dest", "crash", "out_of_road", "max_step")
 LIDAR_RAYS = 240  # the last 240 observation values; ray 0 points straight ahead

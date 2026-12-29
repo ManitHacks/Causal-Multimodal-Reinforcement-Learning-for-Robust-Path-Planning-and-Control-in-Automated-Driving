@@ -1,0 +1,750 @@
+{
+ "table": {
+  "nothing": {
+   "drives": 30,
+   "reward_change": 0.001,
+   "outcomes_changed": 0,
+   "picture_change": 0.03,
+   "lidar_change": 0.0
+  },
+  "light": {
+   "drives": 30,
+   "reward_change": 0.001,
+   "outcomes_changed": 0,
+   "picture_change": 69.62,
+   "lidar_change": 0.0
+  },
+  "slow_lane": {
+   "drives": 30,
+   "reward_change": 118.842,
+   "outcomes_changed": 25,
+   "picture_change": 10.19,
+   "lidar_change": 0.0893
+  }
+ },
+ "false_factors": [
+  "light"
+ ],
+ "drives": [
+  {
+   "road": 2000,
+   "changed": "nothing",
+   "reward": 0.0015856311484867547,
+   "outcome": false,
+   "picture": 0.014288470017636683,
+   "lidar": 0.0
+  },
+  {
+   "road": 2000,
+   "changed": "light",
+   "reward": 0.001295146935262892,
+   "outcome": false,
+   "picture": 79.92860817166373,
+   "lidar": 0.0
+  },
+  {
+   "road": 2000,
+   "changed": "slow_lane",
+   "reward": 159.58435324745125,
+   "outcome": true,
+   "picture": 7.7278565457818935,
+   "lidar": 0.08211806416511536
+  },
+  {
+   "road": 2003,
+   "changed": "nothing",
+   "reward": 0.000822791461075667,
+   "outcome": false,
+   "picture": 0.02806355738454504,
+   "lidar": 0.0
+  },
+  {
+   "road": 2003,
+   "changed": "light",
+   "reward": 0.00017655124057114335,
+   "outcome": false,
+   "picture": 55.915087734339274,
+   "lidar": 0.0
+  },
+  {
+   "road": 2003,
+   "changed": "slow_lane",
+   "reward": 218.6361777057079,
+   "outcome": true,
+   "picture": 5.415273491083677,
+   "lidar": 0.0813271626830101
+  },
+  {
+   "road": 2006,
+   "changed": "nothing",
+   "reward": 0.0012080452907525796,
+   "outcome": false,
+   "picture": 0.04247609537642218,
+   "lidar": 0.0
+  },
+  {
+   "road": 2006,
+   "changed": "light",
+   "reward": 0.0022345482770447234,
+   "outcome": false,
+   "picture": 70.5049549140644,
+   "lidar": 0.0
+  },
+  {
+   "road": 2006,
+   "changed": "slow_lane",
+   "reward": 119.78999150126737,
+   "outcome": true,
+   "picture": 7.917794067215364,
+   "lidar": 0.09916666895151138
+  },
+  {
+   "road": 2009,
+   "changed": "nothing",
+   "reward": 0.000442115417797595,
+   "outcome": false,
+   "picture": 0.03802910052910053,
+   "lidar": 0.0
+  },
+  {
+   "road": 2009,
+   "changed": "light",
+   "reward": 0.0024437920237119215,
+   "outcome": false,
+   "picture": 60.4262060920047,
+   "lidar": 0.0
+  },
+  {
+   "road": 2009,
+   "changed": "slow_lane",
+   "reward": 149.42811521715504,
+   "outcome": true,
+   "picture": 12.634452160493828,
+   "lidar": 0.11091268807649612
+  },
+  {
+   "road": 2012,
+   "changed": "nothing",
+   "reward": 8.10170995180215e-05,
+   "outcome": false,
+   "picture": 0.022734214248971193,
+   "lidar": 0.0
+  },
+  {
+   "road": 2012,
+   "changed": "light",
+   "reward": 6.746568743665193e-05,
+   "outcome": false,
+   "picture": 67.89680185828189,
+   "lidar": 0.0
+  },
+  {
+   "road": 2012,
+   "changed": "slow_lane",
+   "reward": 52.78952885013106,
+   "outcome": true,
+   "picture": 10.749211248285324,
+   "lidar": 0.10129629820585251
+  },
+  {
+   "road": 2015,
+   "changed": "nothing",
+   "reward": 0.00021150153480675726,
+   "outcome": false,
+   "picture": 0.028595311581422693,
+   "lidar": 0.0
+  },
+  {
+   "road": 2015,
+   "changed": "light",
+   "reward": 0.0009494396292097917,
+   "outcome": false,
+   "picture": 78.45209925533999,
+   "lidar": 0.0
+  },
+  {
+   "road": 2015,
+   "changed": "slow_lane",
+   "reward": 131.2717553914526,
+   "outcome": true,
+   "picture": 14.286422968106995,
+   "lidar": 0.09756944328546524
+  },
+  {
+   "road": 2018,
+   "changed": "nothing",
+   "reward": 0.004969318067452377,
+   "outcome": false,
+   "picture": 0.0516139403292181,
+   "lidar": 0.0
+  },
+  {
+   "road": 2018,
+   "changed": "light",
+   "reward": 0.00028066303121931924,
+   "outcome": false,
+   "picture": 63.16161265432098,
+   "lidar": 0.0
+  },
+  {
+   "road": 2018,
+   "changed": "slow_lane",
+   "reward": 167.1765301626025,
+   "outcome": true,
+   "picture": 9.549954989711935,
+   "lidar": 0.07777778059244156
+  },
+  {
+   "road": 2021,
+   "changed": "nothing",
+   "reward": 0.001218066276379659,
+   "outcome": false,
+   "picture": 0.03638484714873605,
+   "lidar": 0.0
+  },
+  {
+   "road": 2021,
+   "changed": "light",
+   "reward": 0.000541610148189875,
+   "outcome": false,
+   "picture": 67.47176599549285,
+   "lidar": 0.0
+  },
+  {
+   "road": 2021,
+   "changed": "slow_lane",
+   "reward": 114.94966834610631,
+   "outcome": true,
+   "picture": 13.999284122085047,
+   "lidar": 0.09351852536201477
+  },
+  {
+   "road": 2024,
+   "changed": "nothing",
+   "reward": 0.0002880585238074218,
+   "outcome": false,
+   "picture": 0.04068991279639428,
+   "lidar": 0.0
+  },
+  {
+   "road": 2024,
+   "changed": "light",
+   "reward": 2.3725798456553093e-05,
+   "outcome": false,
+   "picture": 72.052576303155,
+   "lidar": 0.0
+  },
+  {
+   "road": 2024,
+   "changed": "slow_lane",
+   "reward": 35.272579407815385,
+   "outcome": true,
+   "picture": 11.777938528806587,
+   "lidar": 0.08437499403953552
+  },
+  {
+   "road": 2027,
+   "changed": "nothing",
+   "reward": 0.000807812953581788,
+   "outcome": false,
+   "picture": 0.03874635631001371,
+   "lidar": 0.0
+  },
+  {
+   "road": 2027,
+   "changed": "light",
+   "reward": 0.0007655580578216359,
+   "outcome": false,
+   "picture": 63.01211526920439,
+   "lidar": 0.0
+  },
+  {
+   "road": 2027,
+   "changed": "slow_lane",
+   "reward": 179.2745985581528,
+   "outcome": true,
+   "picture": 11.279551397462278,
+   "lidar": 0.10208332538604736
+  },
+  {
+   "road": 2001,
+   "changed": "nothing",
+   "reward": 0.0008101756345411104,
+   "outcome": false,
+   "picture": 0.04276561915450805,
+   "lidar": 0.0
+  },
+  {
+   "road": 2001,
+   "changed": "light",
+   "reward": 0.0007281908821425986,
+   "outcome": false,
+   "picture": 76.83299429479985,
+   "lidar": 0.0
+  },
+  {
+   "road": 2001,
+   "changed": "slow_lane",
+   "reward": 194.46526478198692,
+   "outcome": true,
+   "picture": 11.422640759446315,
+   "lidar": 0.09962120652198792
+  },
+  {
+   "road": 2004,
+   "changed": "nothing",
+   "reward": 3.8443972869117715e-05,
+   "outcome": false,
+   "picture": 0.010529192386831275,
+   "lidar": 0.0
+  },
+  {
+   "road": 2004,
+   "changed": "light",
+   "reward": 0.00013769707770450168,
+   "outcome": false,
+   "picture": 61.99246881430041,
+   "lidar": 0.0
+  },
+  {
+   "road": 2004,
+   "changed": "slow_lane",
+   "reward": 280.90697040378086,
+   "outcome": true,
+   "picture": 9.900028935185185,
+   "lidar": 0.07222221791744232
+  },
+  {
+   "road": 2007,
+   "changed": "nothing",
+   "reward": 0.00016072275354872545,
+   "outcome": false,
+   "picture": 0.013631687242798354,
+   "lidar": 0.0
+  },
+  {
+   "road": 2007,
+   "changed": "light",
+   "reward": 3.838837471903389e-06,
+   "outcome": false,
+   "picture": 64.708783436214,
+   "lidar": 0.0
+  },
+  {
+   "road": 2007,
+   "changed": "slow_lane",
+   "reward": 150.83512218528298,
+   "outcome": true,
+   "picture": 9.551067386831274,
+   "lidar": 0.08263888955116272
+  },
+  {
+   "road": 2010,
+   "changed": "nothing",
+   "reward": 0.00037404804623974997,
+   "outcome": false,
+   "picture": 0.014842047930283224,
+   "lidar": 0.0
+  },
+  {
+   "road": 2010,
+   "changed": "light",
+   "reward": 0.0002880862431879905,
+   "outcome": false,
+   "picture": 62.82298474945533,
+   "lidar": 0.0
+  },
+  {
+   "road": 2010,
+   "changed": "slow_lane",
+   "reward": 126.46188080758492,
+   "outcome": false,
+   "picture": 8.199369099491648,
+   "lidar": 0.08439542353153229
+  },
+  {
+   "road": 2013,
+   "changed": "nothing",
+   "reward": 0.0013435532447374499,
+   "outcome": false,
+   "picture": 0.056142296810699585,
+   "lidar": 0.0
+  },
+  {
+   "road": 2013,
+   "changed": "light",
+   "reward": 0.0009380020366620556,
+   "outcome": false,
+   "picture": 77.47076742541152,
+   "lidar": 0.0
+  },
+  {
+   "road": 2013,
+   "changed": "slow_lane",
+   "reward": 98.47125564042733,
+   "outcome": true,
+   "picture": 14.39254941945914,
+   "lidar": 0.09087301790714264
+  },
+  {
+   "road": 2016,
+   "changed": "nothing",
+   "reward": 5.409917662291264e-06,
+   "outcome": false,
+   "picture": 0.01634984100261878,
+   "lidar": 0.0
+  },
+  {
+   "road": 2016,
+   "changed": "light",
+   "reward": 0.001175951107995843,
+   "outcome": false,
+   "picture": 74.44535634118968,
+   "lidar": 0.0
+  },
+  {
+   "road": 2016,
+   "changed": "slow_lane",
+   "reward": 33.955698799503324,
+   "outcome": true,
+   "picture": 11.987227600074819,
+   "lidar": 0.0866161659359932
+  },
+  {
+   "road": 2019,
+   "changed": "nothing",
+   "reward": 0.00117645064793237,
+   "outcome": false,
+   "picture": 0.13323383690708251,
+   "lidar": 0.0
+  },
+  {
+   "road": 2019,
+   "changed": "light",
+   "reward": 0.0006694840272984948,
+   "outcome": false,
+   "picture": 68.20037361923328,
+   "lidar": 7.309941429411992e-05
+  },
+  {
+   "road": 2019,
+   "changed": "slow_lane",
+   "reward": 127.4407924208831,
+   "outcome": false,
+   "picture": 6.878637566137566,
+   "lidar": 0.0803571417927742
+  },
+  {
+   "road": 2022,
+   "changed": "nothing",
+   "reward": 0.001751600442560175,
+   "outcome": false,
+   "picture": 0.014317558299039782,
+   "lidar": 0.0
+  },
+  {
+   "road": 2022,
+   "changed": "light",
+   "reward": 0.0006484342521844155,
+   "outcome": false,
+   "picture": 69.73815341465804,
+   "lidar": 0.0
+  },
+  {
+   "road": 2022,
+   "changed": "slow_lane",
+   "reward": 265.40094308261877,
+   "outcome": true,
+   "picture": 6.259639703360768,
+   "lidar": 0.09687500447034836
+  },
+  {
+   "road": 2025,
+   "changed": "nothing",
+   "reward": 0.0037754063704937835,
+   "outcome": false,
+   "picture": 0.021329875400091448,
+   "lidar": 0.0
+  },
+  {
+   "road": 2025,
+   "changed": "light",
+   "reward": 0.0001503064532926146,
+   "outcome": false,
+   "picture": 77.216131544353,
+   "lidar": 0.00015432099462486804
+  },
+  {
+   "road": 2025,
+   "changed": "slow_lane",
+   "reward": 0.798224657995263,
+   "outcome": false,
+   "picture": 5.936587737911523,
+   "lidar": 0.0885416641831398
+  },
+  {
+   "road": 2028,
+   "changed": "nothing",
+   "reward": 0.0008749310351845452,
+   "outcome": false,
+   "picture": 0.01541602366255144,
+   "lidar": 0.0
+  },
+  {
+   "road": 2028,
+   "changed": "light",
+   "reward": 0.00030268823732626515,
+   "outcome": false,
+   "picture": 66.5542266803841,
+   "lidar": 0.0
+  },
+  {
+   "road": 2028,
+   "changed": "slow_lane",
+   "reward": 16.579073363199683,
+   "outcome": false,
+   "picture": 7.503244248035915,
+   "lidar": 0.09532827883958817
+  },
+  {
+   "road": 2002,
+   "changed": "nothing",
+   "reward": 0.0026678148806809077,
+   "outcome": false,
+   "picture": 0.11491708308837938,
+   "lidar": 0.0
+  },
+  {
+   "road": 2002,
+   "changed": "light",
+   "reward": 0.0028081047640853285,
+   "outcome": false,
+   "picture": 66.62104093180481,
+   "lidar": 0.0
+  },
+  {
+   "road": 2002,
+   "changed": "slow_lane",
+   "reward": 65.88617864534325,
+   "outcome": true,
+   "picture": 13.10530923551757,
+   "lidar": 0.07681624591350555
+  },
+  {
+   "road": 2005,
+   "changed": "nothing",
+   "reward": 0.0001575900501080696,
+   "outcome": false,
+   "picture": 0.01080246913580247,
+   "lidar": 0.0
+  },
+  {
+   "road": 2005,
+   "changed": "light",
+   "reward": 0.00012164272253301078,
+   "outcome": false,
+   "picture": 74.68816711676953,
+   "lidar": 0.0
+  },
+  {
+   "road": 2005,
+   "changed": "slow_lane",
+   "reward": 193.82433173585883,
+   "outcome": true,
+   "picture": 4.320625964506172,
+   "lidar": 0.09600694477558136
+  },
+  {
+   "road": 2008,
+   "changed": "nothing",
+   "reward": 4.4657284121285556e-05,
+   "outcome": false,
+   "picture": 0.025539511071918482,
+   "lidar": 0.0
+  },
+  {
+   "road": 2008,
+   "changed": "light",
+   "reward": 7.07213698092346e-06,
+   "outcome": false,
+   "picture": 71.12382422104643,
+   "lidar": 0.0
+  },
+  {
+   "road": 2008,
+   "changed": "slow_lane",
+   "reward": 62.24650700809016,
+   "outcome": true,
+   "picture": 12.711585097001763,
+   "lidar": 0.10634920746088028
+  },
+  {
+   "road": 2011,
+   "changed": "nothing",
+   "reward": 6.472511819310967e-05,
+   "outcome": false,
+   "picture": 0.024575004899078972,
+   "lidar": 0.0
+  },
+  {
+   "road": 2011,
+   "changed": "light",
+   "reward": 0.00021069088836611627,
+   "outcome": false,
+   "picture": 67.57235327258475,
+   "lidar": 0.0
+  },
+  {
+   "road": 2011,
+   "changed": "slow_lane",
+   "reward": 117.43818312107027,
+   "outcome": true,
+   "picture": 8.640371182586094,
+   "lidar": 0.0945175439119339
+  },
+  {
+   "road": 2014,
+   "changed": "nothing",
+   "reward": 0.0012017265053714254,
+   "outcome": false,
+   "picture": 0.021162872942386834,
+   "lidar": 0.0
+  },
+  {
+   "road": 2014,
+   "changed": "light",
+   "reward": 0.0018224191194775585,
+   "outcome": false,
+   "picture": 61.66658629115226,
+   "lidar": 0.0
+  },
+  {
+   "road": 2014,
+   "changed": "slow_lane",
+   "reward": 117.41695737840485,
+   "outcome": false,
+   "picture": 10.097302597736626,
+   "lidar": 0.06874999403953552
+  },
+  {
+   "road": 2017,
+   "changed": "nothing",
+   "reward": 0.000849727899321806,
+   "outcome": false,
+   "picture": 0.01993634259259259,
+   "lidar": 0.0
+  },
+  {
+   "road": 2017,
+   "changed": "light",
+   "reward": 0.00013485213713693156,
+   "outcome": false,
+   "picture": 68.41616190843621,
+   "lidar": 0.0
+  },
+  {
+   "road": 2017,
+   "changed": "slow_lane",
+   "reward": 81.45959913806354,
+   "outcome": true,
+   "picture": 14.166724537037036,
+   "lidar": 0.09736111015081406
+  },
+  {
+   "road": 2020,
+   "changed": "nothing",
+   "reward": 6.483254566092e-05,
+   "outcome": false,
+   "picture": 0.019097222222222227,
+   "lidar": 0.0
+  },
+  {
+   "road": 2020,
+   "changed": "light",
+   "reward": 0.0001592182632634831,
+   "outcome": false,
+   "picture": 68.24844071502058,
+   "lidar": 0.0
+  },
+  {
+   "road": 2020,
+   "changed": "slow_lane",
+   "reward": 13.689488731719507,
+   "outcome": true,
+   "picture": 12.5090877914952,
+   "lidar": 0.08298610895872116
+  },
+  {
+   "road": 2023,
+   "changed": "nothing",
+   "reward": 0.0024326026558298963,
+   "outcome": false,
+   "picture": 0.05115286855482934,
+   "lidar": 8.169934881152585e-05
+  },
+  {
+   "road": 2023,
+   "changed": "light",
+   "reward": 4.879061236806592e-05,
+   "outcome": false,
+   "picture": 79.26698665577342,
+   "lidar": 0.0
+  },
+  {
+   "road": 2023,
+   "changed": "slow_lane",
+   "reward": 50.31000025289805,
+   "outcome": true,
+   "picture": 11.062476618032173,
+   "lidar": 0.0637626200914383
+  },
+  {
+   "road": 2026,
+   "changed": "nothing",
+   "reward": 0.000128511087325478,
+   "outcome": false,
+   "picture": 0.012635030864197531,
+   "lidar": 0.0
+  },
+  {
+   "road": 2026,
+   "changed": "light",
+   "reward": 0.0001408954332760004,
+   "outcome": false,
+   "picture": 81.96462673611111,
+   "lidar": 0.0
+  },
+  {
+   "road": 2026,
+   "changed": "slow_lane",
+   "reward": 168.25547261367907,
+   "outcome": true,
+   "picture": 10.08778935185185,
+   "lidar": 0.0890277847647667
+  },
+  {
+   "road": 2029,
+   "changed": "nothing",
+   "reward": 0.0016499090426407292,
+   "outcome": false,
+   "picture": 0.037363131981187535,
+   "lidar": 0.0
+  },
+  {
+   "road": 2029,
+   "changed": "light",
+   "reward": 0.0010550598048268967,
+   "outcome": false,
+   "picture": 70.35999963256907,
+   "lidar": 0.0
+  },
+  {
+   "road": 2029,
+   "changed": "slow_lane",
+   "reward": 71.22981243903794,
+   "outcome": true,
+   "picture": 11.762310606060606,
+   "lidar": 0.09494950622320175
+  }
+ ]
+}

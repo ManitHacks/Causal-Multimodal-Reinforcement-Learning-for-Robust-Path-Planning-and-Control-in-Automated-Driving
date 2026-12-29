@@ -30,6 +30,8 @@ FINE, FINE_CELL, BEHIND = 96, 0.75, 24.0  # the sharper view used with paths: 24
 
 
 class Fusion(nn.Module):
+    brief = False  # average the LiDAR tokens in blocks of 2 x 2: coarser, and several times faster
+
     def __init__(self, sensors=SENSORS, width=96, layers=3, paths=True):
         """paths: draw the lanes we may drive into the LiDAR view, so it shows directly what is in or heading for our way."""
         super().__init__()
@@ -93,8 +95,8 @@ class Fusion(nn.Module):
         drawn = torch.zeros(b, LANES, FINE * FINE, device=device).scatter_reduce_(2, where.flatten(2), soon, "amax")
         return torch.cat([hits, drawn], 1).view(b, -1, FINE, FINE)
 
-    def forward(self, image, points, lanes, ego, off=None):
-        """off: (batch, 2) true where the camera or LiDAR is missing."""
+    def mixed(self, image, points, lanes, ego, off=None):
+        """One summary of all sensors. off: (batch, 2) true where the camera or LiDAR is missing."""
         b = len(ego)
         tokens = [self.ego(ego)[:, None] + self.place["ego"], self.map(lanes) + self.place["map"]]
         hidden = [torch.zeros(b, 1, dtype=torch.bool, device=ego.device), lanes[..., -4] == 0]
@@ -103,9 +105,15 @@ class Fusion(nn.Module):
         for i, name in enumerate(SENSORS):
             if name in self.sensors:
                 x = self.camera(image.permute(0, 3, 1, 2).float() / 127.5 - 1) if name == "camera" else self.lidar(self.view(points.float(), lanes) if self.paths else self.grid(points.float()))
-                tokens.append(x.flatten(2).transpose(1, 2) + self.place[name])
+                x = x + self.place[name].T.view(1, -1, *x.shape[2:])
+                if self.brief and name == "lidar":
+                    x = F.avg_pool2d(x, 2)
+                tokens.append(x.flatten(2).transpose(1, 2))
                 hidden.append(off[:, i:i + 1].expand(b, tokens[-1].shape[1]))
-        x = self.mix(torch.cat(tokens, 1), src_key_padding_mask=torch.cat(hidden, 1))[:, 0]
+        return self.mix(torch.cat(tokens, 1), src_key_padding_mask=torch.cat(hidden, 1))[:, 0]
+
+    def forward(self, *seen):
+        x = self.mixed(*seen)
         return self.accel(x), self.move(x)
 
 

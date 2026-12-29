@@ -27,13 +27,26 @@ def choose(model, obs):
     return by_light if model == "light_when_blind" else round(float(obs[3]))
 
 
+def load(name):
+    """model.zip; model.zip:raw drives without the causal adjustment; model.zip:adjust adds it to any PPO model."""
+    from cmdrive.causal import CausalPPO
+    file, _, how = name.partition(":")
+    model = CausalPPO.load(file, device="cpu")
+    if how == "raw":
+        model.usual = None
+    elif how == "adjust":
+        # the lighting of the training world: nights at 0.05-0.35 and days at 0.65-0.95, equally often
+        dark = np.linspace(0.05, 0.35, 16)
+        model.false_inputs, model.usual = (0,), np.concatenate([dark, 1 - dark])[:, None].astype(np.float32)
+    return model
+
+
 def drive(job):
-    model_path, split, roads, dropout = job
+    model_path, split, roads, dropout, hide_light = job
     import torch
-    from stable_baselines3 import PPO
     torch.set_num_threads(1)
-    model = model_path if model_path in RULES else PPO.load(model_path, device="cpu")
-    world = ShortcutWorld(split, lidar_dropout=dropout)
+    model = model_path if model_path in RULES else load(model_path)
+    world = ShortcutWorld(split, lidar_dropout=dropout, hide_light=hide_light)
     rows = []
     try:
         for road in roads:
@@ -61,10 +74,10 @@ def summarise(rows):
     }
 
 
-def evaluate(model_path, split="test", roads=100, workers=4, dropout=0.0):
+def evaluate(model_path, split="test", roads=100, workers=4, dropout=0.0, hide_light=False):
     first, count = SPLITS[split]
     ids = list(range(first, first + min(roads, count)))
-    jobs = [(str(model_path), split, ids[i::workers], dropout) for i in range(workers) if ids[i::workers]]
+    jobs = [(str(model_path), split, ids[i::workers], dropout, hide_light) for i in range(workers) if ids[i::workers]]
     with ProcessPoolExecutor(len(jobs), mp_context=get_context("spawn")) as pool:
         rows = sorted((r for part in pool.map(drive, jobs) for r in part), key=lambda r: (r["road"], not r["aligned"]))
     normal, flipped = rows[::2], rows[1::2]
@@ -85,8 +98,9 @@ def main():
     p.add_argument("--roads", type=int, default=100)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--out", type=Path, help="save results as JSON")
+    p.add_argument("--hide-light", action="store_true", help="for a policy trained with --hide-light")
     a = p.parse_args()
-    r = evaluate(a.model, a.split, a.roads, a.workers, a.lidar_dropout)
+    r = evaluate(a.model, a.split, a.roads, a.workers, a.lidar_dropout, a.hide_light)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(r, indent=1) + "\n")

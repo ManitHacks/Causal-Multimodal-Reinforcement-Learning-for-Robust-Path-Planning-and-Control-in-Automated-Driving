@@ -35,9 +35,10 @@ class SlowLaneTraffic(PGTrafficManager):
 
     speeds_kmh = (SLOW_KMH, SLOW_KMH)
     driver = IDMPolicy
+    forced = None  # an experiment can put the slow cars in this lane instead
 
     def pick_lane(self, road, rng):
-        return blocked_lane(road)
+        return blocked_lane(road) if self.forced is None else self.forced
 
     def reset(self):
         from metadrive.component.vehicle.vehicle_type import DefaultVehicle
@@ -191,10 +192,11 @@ class ShortcutWorld(gym.Env):
     since a lost return looks the same as an empty road. The brakes keep working LiDAR, so this tests lane choice only.
 
     `correlation` is how often the lighting matches the blocked lane: 1.0 for the shortcut, 0.5 for the control.
+    `hide_light` always shows medium brightness: the simplest fix, possible only because light is a separate input here.
     `traffic` "busy" or "weaving" puts cars in both lanes; no lane is then the blocked one, so ignore those numbers.
     """
 
-    def __init__(self, split="train", correlation=1.0, traffic="one_lane", view="gaps", lidar_dropout=0.0, **overrides):
+    def __init__(self, split="train", correlation=1.0, traffic="one_lane", view="gaps", lidar_dropout=0.0, hide_light=False, **overrides):
         first, count = SPLITS[split]
         self.env = ROADS[traffic](dict(
             start_seed=first, num_scenarios=count,
@@ -204,28 +206,38 @@ class ShortcutWorld(gym.Env):
             # imagined future to timed-out drives, and sitting behind a slow car earns more than arriving.
             truncate_as_terminate=True,
         ) | overrides)
-        self.view, self.lidar_dropout = view, lidar_dropout
+        self.view, self.lidar_dropout, self.hide_light = view, lidar_dropout, hide_light
         self.first, self.count, self.correlation = first, count, correlation
         self.observation_space = gym.spaces.Box(0.0, 1.0, (5 if view == "gaps" else 13,), np.float32)
         self.action_space = gym.spaces.Discrete(2)  # LEFT or RIGHT
         self.rng = np.random.default_rng()
 
     def reset(self, *, seed=None, options=None):
-        """Options: `road` picks a road; `aligned` sets whether the lighting matches the blocked lane."""
+        """Options: `road` picks a road; `aligned` sets whether the lighting matches the blocked lane.
+
+        For experiments that change one thing only: `night` and `blocked` set the lighting and the lane with slow cars.
+        """
         options = options or {}
         if seed is not None:
             self.rng = np.random.default_rng(seed)
         # A chosen road always loses the same readings, so normal and flipped lighting can be compared fairly.
         self.fog = np.random.default_rng([17, options["road"]]) if "road" in options else self.rng
         self.road = options.get("road", self.first + int(self.rng.integers(self.count)))
-        self.blocked = blocked_lane(self.road)
+        forced = options.get("blocked")
+        self.blocked = blocked_lane(self.road) if forced is None else int(forced)
+        self.env.traffic.forced = forced  # one simulator per process, so the class is a safe place for this
         aligned = options.get("aligned", self.rng.random() < self.correlation)
-        self.night = (self.blocked == LEFT) == bool(aligned)
+        self.night = bool(options.get("night", (self.blocked == LEFT) == bool(aligned)))
         level = np.random.default_rng([13, self.road]).uniform(0.05, 0.35)
         self.brightness = level if self.night else 1 - level
         self.steps = self.steps_blocked = 0
-        self.raw, info = self.env.reset(seed=self.road)
+        raw, info = self.env.reset(seed=self.road)
+        self.raw = self._sense(raw, first=True)
         return self._see(), info
+
+    def _sense(self, raw, first=False):
+        """What the brakes read after every simulator step: the last values are the LiDAR."""
+        return raw
 
     def _see(self):
         car = self.env.agent
@@ -233,7 +245,7 @@ class ShortcutWorld(gym.Env):
         across = left.local_coordinates(car.position)[1] / left.width  # 0 = left lane centre, 1 = right
         self.blind = bool(self.fog.random() < self.lidar_dropout)
         gaps = (1.0, 1.0) if self.blind else lane_gaps(car, self.raw[-LIDAR_RAYS:])
-        see = [self.brightness, *gaps, across, car.speed_km_h / MAX_KMH]
+        see = [0.5 if self.hide_light else self.brightness, *gaps, across, car.speed_km_h / MAX_KMH]
         if self.view == "wide":
             see += self._neighbours()
         return np.clip(see, 0, 1).astype(np.float32)
@@ -271,7 +283,8 @@ class ShortcutWorld(gym.Env):
             car = self.env.agent
             steer, _ = steer_to(car, lookahead_point(car, LANE_CHANGE_LOOKAHEAD_M, int(action)))
             full = brake_for_traffic([steer, 1.0], self.raw, car.speed_km_h)
-            self.raw, reward, term, trunc, info = self.env.step(limit_speed(full, car.speed_km_h, MAX_KMH))
+            raw, reward, term, trunc, info = self.env.step(limit_speed(full, car.speed_km_h, MAX_KMH))
+            self.raw = self._sense(raw)
             total += reward
             self.steps += 1
             self.steps_blocked += self.env.agent.lane.index[-1] == self.blocked

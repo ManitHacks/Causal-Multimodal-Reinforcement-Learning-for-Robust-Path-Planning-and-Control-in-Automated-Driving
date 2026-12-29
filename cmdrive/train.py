@@ -12,6 +12,7 @@ from stable_baselines3.common.callbacks import BaseCallback, CheckpointCallback
 from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.vec_env import SubprocVecEnv
 
+from cmdrive.causal import INPUTS, CausalPPO
 from cmdrive.envs import OUTCOMES, RandomRoads
 from cmdrive.policy import BoundedPolicy
 from cmdrive.shortcut import ROADS, ShortcutWorld
@@ -26,8 +27,8 @@ def scaled(env, *extra):
     return gym.wrappers.TransformReward(env, lambda r: r * REWARD_SCALE)
 
 
-def make_shortcut_worker(correlation, traffic="one_lane", view="gaps", dropout=0.0):
-    return scaled(ShortcutWorld("train", correlation, traffic, view, dropout), "blocked_share")
+def make_shortcut_worker(correlation, traffic="one_lane", view="gaps", dropout=0.0, hide_light=False):
+    return scaled(ShortcutWorld("train", correlation, traffic, view, dropout, hide_light), "blocked_share")
 
 
 def make_worker(max_kmh=None, crash_penalty=5.0):
@@ -43,10 +44,11 @@ class DrivingLog(BaseCallback):
     def __init__(self, path, every):
         super().__init__()
         self.path, self.every, self.next, self.t0 = path, every, 0, time.time()
-        self.kl = None
+        self.kl = self.sensitivity = None
 
     def _on_rollout_start(self):
         self.kl = self.logger.name_to_value.get("train/approx_kl") or self.kl
+        self.sensitivity = self.logger.name_to_value.get("train/sensitivity", self.sensitivity)
 
     def _on_step(self):
         eps = self.model.ep_info_buffer
@@ -56,6 +58,8 @@ class DrivingLog(BaseCallback):
             for k in [k for k in eps[0] if k != "t"]:
                 row[k] = round(float(sum(e[k] for e in eps) / len(eps)), 3)
             row["kl"] = self.kl and round(float(self.kl), 4)
+            if self.sensitivity is not None:
+                row["sensitivity"] = round(float(self.sensitivity), 4)
             with open(self.path, "a") as f:
                 f.write(json.dumps(row) + "\n")
             print(row, flush=True)
@@ -74,6 +78,10 @@ def main():
     p.add_argument("--traffic", choices=ROADS, default="one_lane", help="traffic in the shortcut world")
     p.add_argument("--view", choices=("gaps", "wide"), default="gaps", help="wide: also see cars beside and behind")
     p.add_argument("--lidar-dropout", type=float, default=0.0, help="share of lane decisions without LiDAR gaps")
+    p.add_argument("--causal", type=Path, metavar="DISCOVERY", help="ignore the false inputs found by cmdrive.causal")
+    p.add_argument("--causal-weight", type=float, default=1.0, help="how strongly a changed choice is penalised")
+    p.add_argument("--lr", type=float, default=3e-4, help="learning rate at the start; it falls to 5% of this")
+    p.add_argument("--hide-light", action="store_true", help="baseline: never show the lighting")
     p.add_argument("--out", type=Path, default=Path("runs/ppo_lidar_s0"))
     p.add_argument("--resume", type=Path, help="checkpoint to continue from")
     a = p.parse_args()
@@ -84,7 +92,7 @@ def main():
     if a.shortcut is None:
         worker = partial(make_worker, a.max_kmh, a.crash_penalty)
     else:
-        worker = partial(make_shortcut_worker, a.shortcut, a.traffic, a.view, a.lidar_dropout)
+        worker = partial(make_shortcut_worker, a.shortcut, a.traffic, a.view, a.lidar_dropout, a.hide_light)
     env = SubprocVecEnv([worker] * a.envs, start_method="spawn")
     try:
         if a.resume:
@@ -92,7 +100,7 @@ def main():
         else:
             shared = dict(
                 env=env, seed=a.seed, device="cpu", n_epochs=10, target_kl=0.02,
-                learning_rate=lambda left: 3e-4 * max(left, 0.05), gamma=0.99, gae_lambda=0.95, clip_range=0.2,
+                learning_rate=lambda left, top=a.lr: top * max(left, 0.05), gamma=0.99, gae_lambda=0.95, clip_range=0.2,
             )
             if a.shortcut is None:
                 # Many roads per update, capped update size and a falling learning rate:
@@ -101,8 +109,12 @@ def main():
                             policy_kwargs=dict(net_arch=[256, 256], log_std_init=-0.7), **shared)
             else:
                 # One step here is a 3 s lane decision, so far fewer are needed.
-                model = PPO("MlpPolicy", n_steps=768 // a.envs, batch_size=128, ent_coef=0.01,
+                model = (CausalPPO if a.causal else PPO)("MlpPolicy", n_steps=768 // a.envs, batch_size=128, ent_coef=0.01,
                             policy_kwargs=dict(net_arch=[256, 256]), **shared)
+        if a.causal:
+            model.false_inputs = tuple(INPUTS.index(x) for x in json.loads(a.causal.read_text())["false_inputs"])
+            model.weight = a.causal_weight
+            print("ignoring", [INPUTS[i] for i in model.false_inputs], flush=True)
         t = time.time()
         model.learn(
             a.steps,

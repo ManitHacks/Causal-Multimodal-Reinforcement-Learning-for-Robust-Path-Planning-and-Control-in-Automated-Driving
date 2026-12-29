@@ -81,3 +81,13 @@ def test_the_clear_lane_wins_and_the_blocked_lane_does_not(world):
                 _, _, term, trunc, info = world.step(lane)
                 done = term or trunc
             assert info["arrive_dest"] == lane_is_clear
+
+
+def test_an_experiment_can_set_the_lighting_and_the_slow_lane(world):
+    for night in (True, False):
+        for lane in (0, 1):
+            obs, _ = world.reset(options=dict(road=3, night=night, blocked=lane))
+            assert (obs[0] < 0.5) == night
+            assert {c.lane.index[-1] for c in slow_cars(world)} == {lane}
+    world.reset(options=dict(road=3))
+    assert {c.lane.index[-1] for c in slow_cars(world)} == {blocked_lane(3)}

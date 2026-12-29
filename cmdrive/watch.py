@@ -9,9 +9,9 @@ from cmdrive.shortcut import ShortcutWorld
 LANE = ("left", "right")
 
 
-def set_light(engine, night):
+def set_light(engine, night, level=None):
     """Match the picture to the brightness clue. PPO gets only a number, so this changes nothing it sees."""
-    level = 0.2 if night else 1.0
+    level = level or (0.2 if night else 1.0)
     engine.world_light.direction_np.node().setColor((level, level, level, 1))
     engine.world_light.ambient_np.node().setColor((0.25 * level, 0.25 * level, 0.3 * level, 1))
     sky = engine.sky_box.origin
@@ -49,8 +49,8 @@ def main():
     a.busy = a.busy or a.weaving
     a.model = a.model or f"models/phase2_{'control' if a.busy else 'shortcut'}_s0.zip"
 
-    from stable_baselines3 import PPO
-    model = a.model if a.model in RULES else PPO.load(a.model, device="cpu")
+    from cmdrive.eval_shortcut import load
+    model = a.model if a.model in RULES else load(a.model)
     world = ShortcutWorld(
         "test", view=view_for(model), lidar_dropout=a.lidar_dropout, use_render=True, window_size=(1200, 800),
         show_logo=False, interface_panel=["dashboard"], traffic="weaving" if a.weaving else "busy" if a.busy else "one_lane",

@@ -4,7 +4,7 @@ Every experiment, with settings, limits and what went wrong. The short version i
 
 **Question:** can a causal method stop a driving policy from learning false shortcuts, such as "night means heavy traffic"?
 
-**Status:** the best driver is PPO choosing lane and pace on top of a predictive planner, tested in six kinds of traffic in MetaDrive. Phase 1 was PPO steering on LiDAR. Phase 2 shows that plain PPO relies on a false lighting clue and fails when it flips (one training seed). Phase 3 drives from camera, LiDAR and map: it finishes 75% of unseen drives, but the camera adds little that we can measure. The causal part is not built yet.
+**Status:** the best driver is PPO choosing lane and pace on top of a predictive planner, tested in six kinds of traffic in MetaDrive. Phase 1 was PPO steering on LiDAR. Phase 2 shows that plain PPO relies on a false lighting clue and fails when it flips (one training seed). Phase 3 drives from camera, LiDAR and map: it finishes 75% of unseen drives, but the camera adds little that we can measure. Phase 4, the causal method, removes the false clue over three training seeds, but no better than hiding the light by hand. Phase 4b does the same with the clue inside a camera picture, where the causal driver holds at 99% and plain training falls to 21%, but random-light training does about as well.
 
 ## City driving: the planner
 
@@ -153,6 +153,105 @@ What each run showed:
 - **Success** means reaching the destination. The range is a 95% confidence interval over roads, not over training seeds.
 - **Pure pursuit** steers along the lane centre using the map and brakes using LiDAR.
 - **IDM** is MetaDrive's built-in rule-based driver, which reads the simulator's true state.
+
+## Phase 4: the causal method
+
+The world is the one from phase 2: slow cars in one lane, LiDAR gaps missing on half of the decisions, and lighting that always matches the blocked lane in training. The aim is a policy that ignores the light **without** ever training on random light and without being told that the light is the problem.
+
+| Driver, three seeds | Arrived, normal | Arrived, flipped | Crashed, flipped |
+|---|---|---|---|
+| **Causal PPO** (penalty + adjustment) | 98.7% | 98.7% | 1.3% |
+| Plain PPO | 98.0% | 36.3% | 11.7% |
+| Light hidden by hand | 99.7% | 99.7% | 0.0% |
+| Trained with random light (control) | 99.7% | 100.0% | 0.0% |
+| Penalty only | 98.7% | 98.7% | 1.3% |
+| Adjustment only, on plain PPO | 67.7% | 67.7% | 8.7% |
+
+All tables, with ranges: [CAUSAL_RESULTS.md](../results/CAUSAL_RESULTS.md).
+
+**How it works**
+
+1. **Discovery.** On training roads, drive the same plan twice and change one thing: the light, the LiDAR, the lane with the slow cars, or our first lane choice. An input that is moved only by things that never alter the outcome is a false input. This named the light and nothing else.
+2. **Penalty.** During training, swap the false input with one from another moment and penalise PPO if its choice changes.
+3. **Adjustment.** When driving, average the choice over the light values seen in training (the backdoor adjustment).
+
+**What it shows**
+
+- The causal policy beats plain PPO by 62 points in flipped light (rough 95% range 50 to 74, over roads and seeds).
+- **It does not beat hiding the light** (-1 point, -4 to +1) or random light (-1.3, -4 to 0). In this world the false clue is one number, so removing it by hand is easy.
+- The penalty did all the work. The adjustment on top changed no result, and on its own it makes plain PPO steady but poor: 68% in both lights.
+- Discovery needs a simulator where one thing can be changed at a time. It cannot be done this way from recorded drives.
+
+**The crashes.** The causal policy crashed on roads 27 and 31 with seeds 0 and 1. Each time LiDAR dropped out halfway through a lane change, and the policy, which has no memory, was close to undecided and steered back into the slow car. The random-light control crashed the same way on road 27. Not fixed, because these are test roads: a fix needs new ones.
+
+**What went wrong first**
+
+- With learning rate 3e-4, as in phase 2, the causal policy finished 92% and the hidden-light policy 78% of 60 training roads. Both were undertrained. A pilot with 1e-3 (seed 10, 100 training roads) gave 99% for both, so all final runs use 1e-3, including plain PPO and the control.
+- The penalty alone was not enough in a small toy test: a policy that was nearly undecided could be tipped by a tiny leftover effect of the light. The adjustment was added for that.
+
+All settings were fixed on training roads before the final runs. Seeds 0, 1 and 2, 40,000 decisions each.
+
+```bash
+.venv/bin/python -m cmdrive.causal --roads 20 --plans 4 --workers 4 --out results/causal_discovery.json
+T="--steps 40000 --envs 4 --lidar-dropout 0.5 --lr 1e-3 --seed 0"   # in zsh, write ${=T} below
+.venv/bin/python -m cmdrive.train $T --shortcut 1.0 --causal results/causal_discovery.json --out runs/phase4_causal_s0
+.venv/bin/python -m cmdrive.train $T --shortcut 1.0 --out runs/phase4_shortcut_s0
+.venv/bin/python -m cmdrive.train $T --shortcut 1.0 --hide-light --out runs/phase4_hidden_s0
+.venv/bin/python -m cmdrive.train $T --shortcut 0.5 --out runs/phase4_control_s0
+# add :raw for the penalty only, :adjust for the adjustment only, --hide-light for the hidden-light policy
+.venv/bin/python -m cmdrive.eval_shortcut models/phase4_causal_s0.zip --lidar-dropout 0.5 --out results/phase4_causal_s0_test.json
+.venv/bin/python tools/causal_tables.py
+```
+
+## Phase 4b: the causal method on camera and LiDAR
+
+The same world, but the driver sees a front camera picture (96x54), LiDAR points, the lane map and its own state, through the fusion transformer from phase 3. The lighting changes the sky, the road and the cars in the picture, so no single input holds the false clue. LiDAR gives no points on half of the decisions.
+
+| Driver, three seeds | Arrived, normal | Arrived, flipped | Crashed, flipped |
+|---|---|---|---|
+| **Causal, camera + LiDAR** | 100.0% | 99.3% | 0.3% |
+| Plain, camera + LiDAR | 100.0% | 21.3% | 8.0% |
+| Usual fixes: even out and vary brightness | 99.7% | 15.7% | 7.3% |
+| Trained with random light | 99.3% | 97.7% | 2.0% |
+| LiDAR only, plain | 90.3% | 90.3% | 5.7% |
+| Causal, camera only | 100.0% | 99.3% | 0.3% |
+| No camera or LiDAR (sanity check) | 63.0% | 63.0% | 0.3% |
+
+With LiDAR lost for the whole drive, in flipped light: causal 95.7%, random light 97.7%, LiDAR only 65.0%. All tables, with ranges: [CAMERA_CAUSAL_RESULTS.md](../results/CAMERA_CAUSAL_RESULTS.md).
+
+**How it works**
+
+1. **Discovery.** Repeat 30 drives with one thing changed. The light changed the picture seven times more than the slow cars did (69.6 against 10.2 out of 255) but altered no outcome; moving the slow cars altered 25.
+2. **Recording.** 2,000 drives on 400 training roads, 29,061 moments. Every moment is drawn twice, by day and by night, with everything else the same. PPO is too slow with pictures on this Mac, so the models learn from these recordings instead: Q-learning, a form of offline reinforcement learning.
+3. **Causal penalty.** The model is penalised if its preference between the lanes changes when only the light does. It is never told what to do in the other light.
+
+**What it shows**
+
+- Causal beats plain training by 78 points in flipped light (rough 95% range 68 to 88, over roads and seeds) and the usual brightness fixes by 84 (76 to 91).
+- **It is not shown to beat random-light training** (+1.7, -0.7 to +4.7). That baseline sees the same recordings, with a light picked at random for each drive, so it too learns from both lights. With LiDAR lost, random light is 2 points ahead (range -4 to +8), also within chance.
+- **LiDAR adds nothing we can measure to the finished drives** when the camera works (+0.0, -2 to +2). It does help single choices: on 900 recorded training-road moments in flipped light, camera + LiDAR picks the free lane 88% of the time when LiDAR has a reading, against 82% for camera only.
+- The camera does add to LiDAR: 9 points (4 to 15), and 31 (21 to 40) when LiDAR is lost.
+- Drivers without sensors still finish 63%: drives last 60 s, and switching lanes blindly is sometimes enough. Read the other scores against that.
+
+**The two failures.** The causal driver failed on 2 of 300 flipped drives and none in normal light. Road 3183, seed 1: it wavered between the lanes, with almost equal scores, and crashed two seconds after turning back towards the blocked lane. Road 3165, seed 2: a tie put it behind the slow cars, and it stayed there for eight decisions, seven of them without LiDAR. In both, a very small leftover effect of the light tipped a near-tie, and there is no memory of the last choice. Not fixed, because these are test roads.
+
+**What went wrong first**
+
+- **The first trial was weak even in normal light (52%).** The model did not know how much time was left, which decides most of the remaining reward and hid the small gain from the right lane. A clock was added and the look-ahead shortened (discount 0.95).
+- **The first full version had a leak, found after it was scored.** A LiDAR-only model with its LiDAR switched off still finished 96% of drives. Its own speed gave the lane away: about 16 km/h behind slow cars and 27 km/h in the free lane, so "if slow, change lane" was enough. That version gave causal 98% and plain 23% in flipped light, but could not show that the sensors were needed. Its files are in `results/camera_first_version/`.
+- **The fix:** own speed is hidden from every driver, a driver without sensors was added as a check, training was doubled to 5,000 steps, and the final test uses 100 fresh roads (3100-3199). These settings were chosen on 60 separate roads (2400-2459) before the final run.
+
+Seeds 0, 1 and 2, 5,000 steps each, 2 to 17 minutes per model on an M3, 16 for the causal one. The recordings (not in the repo) take about half an hour.
+
+```bash
+.venv/bin/python -m cmdrive.camera_causal discover
+.venv/bin/python -m cmdrive.camera_causal record
+# also: plain, usual_fixes, random_light, lidar_only, causal_camera_only, no_sensors
+.venv/bin/python -m cmdrive.camera_causal learn causal --seed 0 --steps 5000 --out models/camera_causal_s0.pt
+.venv/bin/python -m cmdrive.camera_causal test models/camera_causal_s0.pt --split camera_test --out results/camera_causal_s0_test.json
+.venv/bin/python -m cmdrive.camera_causal test models/camera_causal_s0.pt --split camera_test --lidar-dropout 1 --out results/camera_causal_s0_nolidar.json
+.venv/bin/python tools/camera_tables.py
+```
 
 ## Phase 2: the shortcut test
 
