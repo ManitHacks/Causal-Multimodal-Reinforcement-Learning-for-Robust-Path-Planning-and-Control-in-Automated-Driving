@@ -10,7 +10,6 @@ the cars. Every recorded moment is drawn twice, by day and by night, with everyt
 3. test: drive unseen roads in normal and in flipped light.
 """
 import argparse
-import copy
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -19,23 +18,14 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch import nn
-from torch.nn import functional as F
 
 from cmdrive.envs import OUTCOMES, SPLITS
 from cmdrive.eval_shortcut import summarise
-from cmdrive.fusion import SENSORS, Fusion
+from cmdrive.lane_choice import CLOCK, HORIZON, KINDS, METHODS, NAMES, LaneChoice, clocks, learn, load, rule  # noqa: F401
 from cmdrive.planner import Params, Planner
 from cmdrive.sensors import CAM_H, CAM_W, Sensors
 from cmdrive.shortcut import DECISION_STEPS, LEFT, MAX_KMH, RIGHT, ShortcutWorld
 from cmdrive.watch import set_light
-
-NAMES = ("day", "night", "lidar", "map", "ego", "action", "reward", "done", "blocked", "drive")
-KINDS = (np.uint8, np.uint8, np.float16, np.float32, np.float32, np.int8, np.float32, bool, np.int8, np.int32)
-METHODS = ("plain", "causal", "usual_fixes", "random_light", "lidar_only", "causal_camera_only", "no_sensors")
-ONLY = dict(lidar_only=("lidar",), causal_camera_only=("camera",), no_sensors=())
-GAMMA, REWARD_SCALE = 0.95, 100.0
-CLOCK, HORIZON = 7, 600  # the own-state number that is unused here holds the share of the time that is gone; steps per drive
 
 
 class CameraWorld(ShortcutWorld):
@@ -101,31 +91,7 @@ class CameraWorld(ShortcutWorld):
         return super().step(action)
 
 
-def clocks(done):
-    """The clock of every recorded moment. How much reward is still to come depends mostly on the time left; without a
-    clock that hides the small difference between the lanes."""
-    first = np.r_[0, np.flatnonzero(done) + 1]
-    drive = np.r_[0, np.cumsum(done)[:-1]]
-    return ((np.arange(len(done)) - first[drive]) * DECISION_STEPS / HORIZON).astype(np.float32)
-
-
 # ---- 1. record
-
-def rule(cloud, lanes, rng):
-    """Stay in the lane unless LiDAR shows something in it and more room in the other one; None if it shows nothing."""
-    spots = lanes.reshape(3, 6, 12)[:, :, :8].reshape(3, 24, 2) * 50
-    room = []
-    for lane in range(3):
-        if lanes.reshape(3, 6, 12)[lane, 0, 8] == 0:
-            room.append(-1.0)
-            continue
-        hits = cloud[0][cloud[0, :, 2] > 0, :2]
-        near = np.linalg.norm(hits[:, None] - spots[lane][None], axis=-1) if len(hits) else np.full((1, 24), 99.0)
-        i = np.nonzero((near < 1.5).any(0))[0]
-        room.append(float(i[0]) if len(i) else 24.0)
-    other = 0 if room[0] >= 0 else 2
-    return None if room[1] == room[other] else (0 if room[1] >= room[other] else (-1 if other == 0 else 1))
-
 
 def record(job):
     """Drives with both pictures of every moment. The choices never use hidden facts, which would bias what is learned."""
@@ -231,112 +197,6 @@ def discover(out, roads=30, workers=3):
     false = [n for n in names[1:] if table[n]["outcomes_changed"] == 0 and table[n]["reward_change"] < max(1.0, 3 * noise) and table[n]["picture_change"] > 1.0]
     out.write_text(json.dumps(dict(table=table, false_factors=false, drives=rows), indent=1) + "\n")
     print(json.dumps(dict(table=table, false_factors=false), indent=1))
-
-
-# ---- 2. learn
-
-class LaneChoice(Fusion):
-    """The fusion transformer with one answer per lane: how much reward to expect from choosing it."""
-
-    brief = True
-
-    def __init__(self, sensors=SENSORS, level=False, speed=False):
-        super().__init__(sensors)
-        del self.accel, self.move
-        self.speed = speed  # own speed gives the slow lane away: 16 km/h in it and 27 in the other. Hidden, so it has to look
-        self.level = level  # even out the brightness and contrast of every picture first
-        self.value, self.lead = nn.Linear(self.map[-1].out_features, 1), nn.Linear(self.map[-1].out_features, 1)
-
-    def forward(self, image, points, lanes, ego):
-        """(value of the moment, how much better right is than left), in units of REWARD_SCALE."""
-        if self.level:
-            image = image.float()
-            image = (image - image.mean((1, 2), keepdim=True)) / (image.std((1, 2), keepdim=True) + 5) * 50 + 127.5
-        if not self.speed:
-            ego = torch.cat([torch.zeros_like(ego[:, :1]), ego[:, 1:]], 1)
-        x = self.mixed(image, points, lanes, ego)
-        return self.value(x)[:, 0], self.lead(x)[:, 0]
-
-
-def start_from(model, file):
-    """Begin with the eyes of the city fusion model: everything except the final answers."""
-    saved = torch.load(file, map_location="cpu", weights_only=True)["model"]
-    missing, _ = model.load_state_dict({k: v for k, v in saved.items() if k in model.state_dict()}, strict=False)
-    assert all(k.startswith(("value", "lead")) for k in missing), missing
-
-
-def learn(data, out, method, seed=0, steps=3000, batch=128, weight=1.0, start="models/fusion.pt", device=None, lr=3e-4, speed=False):
-    assert method in METHODS
-    torch.manual_seed(seed)
-    device = device or ("mps" if torch.backends.mps.is_available() else "cpu")
-    d = {n: np.load(Path(data) / f"{n}.npy", mmap_mode="r" if n in ("day", "night", "lidar") else None) for n in NAMES}
-    n = len(d["action"])
-    d["ego"][:, CLOCK] = clocks(d["done"])
-    # the light of each drive: it always matches the blocked lane, except for the policy trained with random light
-    night = d["blocked"] == LEFT
-    if method == "random_light":
-        night = np.random.default_rng([29, seed]).random(int(d["drive"].max()) + 1)[d["drive"]] < 0.5
-    causal = method.startswith("causal")
-    model = LaneChoice(ONLY.get(method, SENSORS), method == "usual_fixes", speed)
-    if start:
-        start_from(model, start)
-    model.to(device)
-    slow = copy.deepcopy(model).eval().requires_grad_(False)  # a slowly following copy gives the targets, and is what we keep
-    model.train()
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
-    plan = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=steps, pct_start=0.1)
-    rng, t, log = np.random.default_rng([31, seed]), time.time(), []
-    put = lambda x: torch.from_numpy(np.ascontiguousarray(x)).to(device)
-
-    def see(i, flip=False):
-        pictures = np.where((night[i] ^ flip)[:, None, None, None], d["night"][i], d["day"][i])
-        return put(pictures), put(d["lidar"][i].astype(np.float32)), put(d["map"][i]), put(d["ego"][i])
-
-    for step in range(steps):
-        i = np.sort(rng.choice(n, batch, replace=False))
-        done = put(d["done"][i])
-        now, after = see(i), see(np.minimum(i + 1, n - 1))
-        if method == "usual_fixes":  # random brightness and contrast, the everyday remedy
-            shape = (batch, 1, 1, 1)
-            now = ((now[0].float() * (0.4 + 1.2 * torch.rand(shape, device=device)) + 60 * torch.rand(shape, device=device) - 30).clamp(0, 255), *now[1:])
-        with torch.no_grad():
-            v, lead = slow(*after)
-            ahead = v + lead.abs() / 2
-            goal = put(d["reward"][i]) / REWARD_SCALE + GAMMA * ahead * (~done)
-        action = put(d["action"][i].astype(np.float32)) * 2 - 1
-        v, lead = model(*now)
-        loss = F.smooth_l1_loss(v + action * lead / 2, goal, beta=0.5)
-        gap = torch.zeros((), device=device)
-        if causal:  # the same moment in the other light must give the same preference
-            _, other = model(*see(i, flip=True))
-            gap = (lead - other).square().mean()
-        opt.zero_grad(set_to_none=True)
-        (loss + weight * gap).backward()
-        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        opt.step()
-        plan.step()
-        with torch.no_grad():
-            for a, b in zip(slow.parameters(), model.parameters()):
-                a.lerp_(b, max(0.01, 10 / (10 + step)))  # quickly at first, so that it forgets the start
-        if (step + 1) % 250 == 0:
-            with torch.no_grad():
-                _, a = slow(*now)
-                _, b = slow(*see(i, flip=True))
-            log.append(dict(step=step + 1, seconds=round(time.time() - t), loss=round(float(loss.detach()), 4), twin_gap=round(float(gap.detach()), 4), value=round(float(v.detach().mean()), 2),
-                            changes_mind=round(float(((a > 0) != (b > 0)).float().mean()), 3)))
-            print(json.dumps(log[-1]), flush=True)
-            if device == "mps":
-                torch.mps.empty_cache()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(dict(model={k: v.cpu() for k, v in slow.state_dict().items()}, sensors=list(model.sensors), level=model.level, speed=speed,
-                    method=method, seed=seed, steps=steps, moments=n), out)
-
-
-def load(file):
-    saved = torch.load(file, map_location="cpu", weights_only=True)
-    model = LaneChoice(saved["sensors"], saved["level"], saved.get("speed", True))
-    model.load_state_dict(saved["model"])
-    return model.eval()
 
 
 # ---- 3. test

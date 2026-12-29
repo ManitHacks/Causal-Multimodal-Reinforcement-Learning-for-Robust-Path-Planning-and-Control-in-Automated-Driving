@@ -3,8 +3,6 @@ import math
 
 import numpy as np
 
-from cmdrive.eval_city import scenario
-
 CAM_W, CAM_H = 96, 54
 BEAMS, REACH = 240, 50.0  # one flat ring of rays, 50 m
 PAST = (0, 5, 10)  # LiDAR sweeps used, in 0.1 s steps ago
@@ -16,6 +14,8 @@ EGO = 8
 def camera_world(kind, split, **more):
     """A scenario with a front camera."""
     from metadrive.component.sensors.rgb_camera import RGBCamera
+
+    from cmdrive.eval_city import scenario
     return scenario(kind, split, image_observation=True, stack_size=1, norm_pixel=False, window_size=(CAM_W, CAM_H),
                     sensors=dict(rgb_camera=(RGBCamera, CAM_W, CAM_H)), **more)
 

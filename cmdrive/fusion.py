@@ -17,7 +17,6 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from cmdrive.eval_city import SCENARIOS, clear_start
 from cmdrive.planner import Params, Planner
 from cmdrive.sensors import EGO, LANES, MAP_FEATURES, PAST, POINTS, REACH, SEGMENTS, SPACING, Sensors, camera_world
 
@@ -216,6 +215,8 @@ def driver_for(env, name, max_kmh=30.0, teacher=False):
 
 def collect(job):
     """Drive some roads and record what the sensors saw with what the planner would do."""
+    from cmdrive.eval_city import clear_start  # needs MetaDrive, which the CARLA machine does not have
+
     kind, seeds, file, rng = job
     torch.set_num_threads(1)
     env, log, ends = camera_world(kind, "train"), [], []
@@ -250,6 +251,8 @@ NAMES = ("image", "lidar", "map", "ego", "accel", "move")
 
 def gather(out, drives, file, rng, workers=2, roads=4):
     """Record `drives` drives spread evenly over the kinds of traffic."""
+    from cmdrive.eval_city import SCENARIOS
+
     pick = np.random.default_rng(rng)
     each = max(1, drives // len(SCENARIOS))
     seeds = {k: 1000 + pick.choice(180, each, replace=False) for k in SCENARIOS}  # 1180-1199 are for checking

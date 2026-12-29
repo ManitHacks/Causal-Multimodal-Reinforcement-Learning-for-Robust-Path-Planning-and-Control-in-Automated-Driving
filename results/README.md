@@ -9,6 +9,7 @@ Raw scores for every experiment. Each `.json` holds a summary and one entry per 
 | Shortcut test from camera + LiDAR, 100 unseen roads x 3 seeds | Causal, level with random-light training | 100% in normal light, 99% flipped (plain: 100% and 21%) | [CAMERA_CAUSAL_RESULTS.md](CAMERA_CAUSAL_RESULTS.md) |
 | Shortcut test with the light as a number, 100 unseen roads x 3 seeds | Causal PPO, level with two simpler fixes | 99% in normal light, 99% flipped (plain PPO: 98% and 36%) | [CAUSAL_RESULTS.md](CAUSAL_RESULTS.md) |
 | CARLA downtown, 20 routes | Planner alone | 15 arrived, 1 crashed | [CARLA_RESULTS.md](carla/CARLA_RESULTS.md) |
+| Lighting test in CARLA, models trained in MetaDrive only (in progress) | Causal, 2 seeds | 11 of 18 and 12 of 17 arrived in flipped light (plain: 2 of 18) | [CARLA_CAUSAL_RESULTS.md](carla/CARLA_CAUSAL_RESULTS.md) |
 | Light traffic, 100 unseen roads | PPO steering + rule-based braking, 20 km/h | 90% arrived, 93% collision-free | [experiment log](../docs/EXPERIMENTS.md#phase-1-results-ppo-on-lidar) |
 | Slow cars in both lanes, 100 unseen roads | PPO lane choice | 100% arrived, no crashes | [experiment log](../docs/EXPERIMENTS.md#busy-traffic-in-both-lanes) |
 | Weaving cars, 300 unseen drives | Careful rule, not PPO | 68% arrived, no crashes | [experiment log](../docs/EXPERIMENTS.md#weaving-traffic-mixed-speeds-and-lane-changes) |

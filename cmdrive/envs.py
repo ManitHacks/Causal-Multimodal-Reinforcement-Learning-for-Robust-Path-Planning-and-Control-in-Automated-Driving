@@ -1,7 +1,6 @@
 """MetaDrive environments with separate training and test roads."""
 import gymnasium as gym
 import numpy as np
-from metadrive.envs import MetaDriveEnv
 
 # Each seed is one generated road with its own traffic. The two ranges never overlap.
 # "check" is for choosing settings and "camera_test" for the final camera scores; neither is trained on
@@ -14,6 +13,8 @@ LIDAR_RANGE_M = 50.0
 
 def make_env(split="train", **overrides):
     """LiDAR, ego state and route observation (259 values); steering and throttle actions."""
+    from metadrive.envs import MetaDriveEnv  # not at the top: the CARLA machine has no MetaDrive
+
     first, count = SPLITS[split]
     config = dict(
         start_seed=first,

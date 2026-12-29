@@ -4,7 +4,7 @@ A driving stack for simulated city traffic: a predictive planner, PPO on top of 
 
 > Can a causal method stop a driving policy from learning false shortcuts, such as "night means the left lane is blocked"?
 
-**Where it stands:** in a controlled test, yes, even when the clue is mixed into a camera picture and cannot simply be removed. When the lighting flips, a plain camera + LiDAR driver falls from 100% of drives finished to 21%, and the causal version stays at 99%, over three training seeds. The usual brightness fixes do not help (16%). **Training with random lighting does about as well as the causal method (98%),** so the method is shown to work, not to be better than that. The city, fusion and CARLA results come from one training seed each.
+**Where it stands:** in a controlled test, yes, even when the clue is mixed into a camera picture and cannot simply be removed. When the lighting flips, a plain camera + LiDAR driver falls from 100% of drives finished to 21%, and the causal version stays at 99%, over three training seeds. The usual brightness fixes do not help (16%). **Training with random lighting does about as well as the causal method (98%),** so the method is shown to work, not to be better than that. **In CARLA, which the model was not trained on, its lead is smaller:** 11 of 18 and 12 of 17 roads finished in flipped light for two seeds, against 2 of 18 for plain. The city and fusion results come from one training seed each.
 
 ![The planner driving through downtown traffic in CARLA](docs/media/carla_drive.gif)
 
@@ -20,6 +20,7 @@ A driving stack for simulated city traffic: a predictive planner, PPO on top of 
 | 3 | Camera, LiDAR and map fusion with a transformer | Done, one seed; learned by imitation, not RL |
 | 4 | **Causal method**, false clue as a number | Done, three seeds |
 | 4b | **Causal method on camera + LiDAR**, false clue inside the picture | Done, three seeds; learned from recorded drives (offline RL) |
+| 4c | The causal camera + LiDAR model in CARLA | In progress: scored without practice in CARLA; the run with corrected practice is still to come |
 | 5 | More seeds for the city and fusion drivers, SAC and DDPG comparison | Not started |
 
 ## Results
@@ -92,9 +93,25 @@ The same 300 drives for every driver: 50 unseen roads in each of six kinds of tr
 - **Fusion is worse than the planner that taught it,** by 6 points for arriving and 5 for crashing.
 - All drivers except PPO steering follow the lane with a hand-written controller.
 
-### CARLA
+### The causal camera + LiDAR model in CARLA (in progress)
 
-The planner alone, in CARLA 0.9.16's downtown map with about 80 cars and 30 pedestrians: **15 of 20 routes arrived**, 4 got stuck or ran out of time, 1 crashed, and no red lights were run. With 20 routes the true rate is still uncertain (53-89%). PPO and the fusion model have not been tested in CARLA.
+The same lighting test on a CARLA motorway, with models trained only in MetaDrive's much simpler pictures:
+
+| Driver | Arrived, normal light | Arrived, flipped light |
+|---|---|---|
+| Causal, seed 0 | 18 of 19 | 11 of 18 |
+| Causal, seed 1 | 12 of 17 | 12 of 17 |
+| Plain, seed 0 | 17 of 18 | **2 of 18** |
+
+- **Plain training fails the same way in a second simulator.** Causal holds up better, but far from its 99% in MetaDrive. Always picking one lane would finish about half of these roads.
+- **The first practice in CARLA made causal worse:** it ended up always picking the right lane (9 of 18 in both lights). On recorded CARLA drives, practising on mirrored roads and learning more slowly fixes this: with LiDAR on, it picks the free lane 88-93% of the time instead of 53%. That is not yet confirmed by driving in CARLA.
+- **Without LiDAR it is still close to guessing in CARLA** (about 58%).
+
+Details: [CARLA lighting test](results/carla/CARLA_CAUSAL_RESULTS.md).
+
+### City driving in CARLA
+
+The planner alone, in CARLA 0.9.16's downtown map with about 80 cars and 30 pedestrians: **15 of 20 routes arrived**, 4 got stuck or ran out of time, 1 crashed, and no red lights were run. With 20 routes the true rate is still uncertain (53-89%). PPO and the city fusion model have not been tested in CARLA.
 
 All tables: [results](results/README.md). Every experiment, including what failed and why: [experiment log](docs/EXPERIMENTS.md).
 
@@ -108,7 +125,9 @@ All tables: [results](results/README.md). Every experiment, including what faile
 | Shortcut test | The world with the false lighting clue | [`cmdrive/shortcut.py`](cmdrive/shortcut.py) |
 | Causal method | Finds inputs that cause nothing, then trains PPO to make the same choice whatever they say | [`cmdrive/causal.py`](cmdrive/causal.py) |
 | Causal camera + LiDAR | The same idea on pictures: the lane choice may not change when only the lighting of the picture does | [`cmdrive/camera_causal.py`](cmdrive/camera_causal.py) |
-| CARLA test | Runs the planner in CARLA on a free Kaggle machine | [`cmdrive/carla_city.py`](cmdrive/carla_city.py), [`carla_city_test.ipynb`](carla_city_test.ipynb) |
+| Learning the lane choice | The model and its training from recorded drives, shared by MetaDrive and CARLA | [`cmdrive/lane_choice.py`](cmdrive/lane_choice.py) |
+| CARLA lighting test | Drives, records, practises and films the causal model in CARLA | [`cmdrive/carla_causal.py`](cmdrive/carla_causal.py), [`carla_causal.ipynb`](carla_causal.ipynb) |
+| CARLA city test | Runs the planner in CARLA on a free Kaggle machine | [`cmdrive/carla_city.py`](cmdrive/carla_city.py), [`carla_city_test.ipynb`](carla_city_test.ipynb) |
 
 The fusion model learns by imitation: the planner drives and the model copies it, then the model drives while the planner notes what it would have done (DAgger).
 
@@ -152,6 +171,7 @@ What each model file is: [models](models/README.md). Training commands are in th
 - Three training seeds for the two causal comparisons, one for everything else. Ranges in the city table cover different roads, not different training runs.
 - The best driver reads other cars' positions from the simulator. A real car would need detection and tracking.
 - The causal tests are narrow: two lanes, slow cars in one of them, one false clue, two kinds of light. The car only picks a lane every 3 seconds; steering and braking are hand-written, and the brakes keep a working LiDAR.
+- In CARLA the slow cars move at a steady speed and do not react, and LiDAR only reports points on cars.
 - The causal method needs a simulator that can change one thing at a time and draw the same moment in another light.
 - "Causal", "camera + LiDAR" and "reinforcement learning" come together only in that lane-choice test, not yet in the city driver.
 

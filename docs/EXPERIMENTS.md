@@ -4,7 +4,7 @@ Every experiment, with settings, limits and what went wrong. The short version i
 
 **Question:** can a causal method stop a driving policy from learning false shortcuts, such as "night means heavy traffic"?
 
-**Status:** the best driver is PPO choosing lane and pace on top of a predictive planner, tested in six kinds of traffic in MetaDrive. Phase 1 was PPO steering on LiDAR. Phase 2 shows that plain PPO relies on a false lighting clue and fails when it flips (one training seed). Phase 3 drives from camera, LiDAR and map: it finishes 75% of unseen drives, but the camera adds little that we can measure. Phase 4, the causal method, removes the false clue over three training seeds, but no better than hiding the light by hand. Phase 4b does the same with the clue inside a camera picture, where the causal driver holds at 99% and plain training falls to 21%, but random-light training does about as well.
+**Status:** the best driver is PPO choosing lane and pace on top of a predictive planner, tested in six kinds of traffic in MetaDrive. Phase 1 was PPO steering on LiDAR. Phase 2 shows that plain PPO relies on a false lighting clue and fails when it flips (one training seed). Phase 3 drives from camera, LiDAR and map: it finishes 75% of unseen drives, but the camera adds little that we can measure. Phase 4, the causal method, removes the false clue over three training seeds, but no better than hiding the light by hand. Phase 4b does the same with the clue inside a camera picture, where the causal driver holds at 99% and plain training falls to 21%, but random-light training does about as well. Phase 4c takes that model to CARLA and is not finished.
 
 ## City driving: the planner
 
@@ -251,6 +251,28 @@ Seeds 0, 1 and 2, 5,000 steps each, 2 to 17 minutes per model on an M3, 16 for t
 .venv/bin/python -m cmdrive.camera_causal test models/camera_causal_s0.pt --split camera_test --out results/camera_causal_s0_test.json
 .venv/bin/python -m cmdrive.camera_causal test models/camera_causal_s0.pt --split camera_test --lidar-dropout 1 --out results/camera_causal_s0_nolidar.json
 .venv/bin/python tools/camera_tables.py
+```
+
+## Phase 4c: the causal camera + LiDAR model in CARLA (in progress)
+
+`cmdrive/carla_causal.py` repeats the lighting test on two motorway lanes in CARLA 0.9.16; `carla_causal.ipynb` runs everything on a Kaggle GPU. All scores so far: [`results/carla/CARLA_CAUSAL_RESULTS.md`](../results/carla/CARLA_CAUSAL_RESULTS.md).
+
+**What went wrong, and what was done:**
+
+| Problem | Cause | Change |
+|---|---|---|
+| CARLA froze after about 30 practice drives | Not found; switching drawing on and off was the suspect | Drawing stays on; every step saves its work and resumes. 320 drives in a row have worked since, twice |
+| CARLA crashed when drawing the test town | It happened after switching from the practice town | CARLA is started directly in the town it needs |
+| CARLA still crashes at one place in Town05 | Not found; it depends on the lane our car is in | A scripted driver first drives every test road in both lanes and both lights; roads where CARLA crashes are left out for every model |
+| Causal finished exactly half of the roads after practice in CARLA | Its training collapsed onto "always right" after about 500 of 3,000 steps | Every road is also practised mirrored (`--mirror`), with a learning rate of 0.0001 instead of 0.0003 |
+
+The last change is checked on recorded drives only, not yet by driving in CARLA. Why the training collapses in CARLA and not in MetaDrive is not fully explained. One known difference: every CARLA drive starts in the left lane, against 55% in MetaDrive.
+
+```bash
+.venv/bin/python tools/build_carla_notebook.py   # rebuild the notebook after changing the code
+.venv/bin/python -m pytest tests/test_carla_causal.py   # runs all steps with a small stand-in for CARLA
+# the corrected practice, on drives recorded in CARLA
+.venv/bin/python -m cmdrive.lane_choice causal --data runs/carla_causal/drives --start models/camera_causal_s0.pt --out runs/carla_causal/carla_causal_s0.pt --steps 3000 --mirror --lr 1e-4
 ```
 
 ## Phase 2: the shortcut test

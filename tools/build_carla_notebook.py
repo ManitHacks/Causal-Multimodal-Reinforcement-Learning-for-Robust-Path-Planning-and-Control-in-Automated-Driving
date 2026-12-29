@@ -1,7 +1,8 @@
 """Build carla_city_test.ipynb: the setup cells of the check notebook plus the city test, with the planner code inside.
 
-Run this again whenever cmdrive/planner.py or cmdrive/carla_city.py changes.
+Run this again whenever cmdrive/planner.py or a cmdrive/carla_*.py file changes, or one of the files listed in FILES.
 """
+import hashlib
 import json
 from pathlib import Path
 
@@ -170,9 +171,165 @@ swap_run('(["graphics"] if vk_env else []) + ["no graphics"]', '["graphics"] if 
 film_cells = [cell("markdown", film_intro), *setup, cell("markdown", "## 4. The planner\n\nCopied from the project by `tools/build_carla_notebook.py`."),
               cell("code", write), cell("markdown", "## 5. Drive and film"), cell("code", film_run), cell("markdown", "## 6. Videos"), cell("code", table)]
 
+# The lighting test for the camera + LiDAR model: everything on a GPU, or a short rehearsal of every step on a CPU.
+causal_intro = """# The causal camera + LiDAR model in CARLA
+
+Slow cars fill one of two lanes on a motorway. In practice, night always means the left lane is blocked. The test flips only the light.
+
+1. Drive with the models trained in MetaDrive, as they are
+2. Record practice drives in CARLA, with every moment drawn by day and by night
+3. Let the causal and the plain model practise on them
+4. Drive both on roads they have not seen, in normal and in flipped light, and film the first one
+
+Set **Internet** on. With a **GPU T4 x2** it does everything. Without a GPU it only rehearses each step for a few seconds.
+"""
+FILES = ("__init__", "planner", "carla_city", "envs", "pure_pursuit", "sensors", "fusion", "lane_choice", "carla_causal")
+MODELS = tuple(f"camera_{kind}_s{seed}.pt" for seed in range(3) for kind in ("causal", "plain"))
+COMMIT = "3f7a4fd"
+SUMS = {name: hashlib.sha256((ROOT / "models" / name).read_bytes()).hexdigest() for name in MODELS}
+causal_write = "\n".join([
+    'CODE = Path(base) / "code"', '(CODE / "cmdrive").mkdir(parents=True, exist_ok=True)',
+    *(f"(CODE / 'cmdrive' / '{n}.py').write_text({(ROOT / 'cmdrive' / f'{n}.py').read_text()!r})" for n in FILES),
+    "import hashlib, urllib.request", '(CODE / "models").mkdir(exist_ok=True)',
+    f"for name, want in {SUMS!r}.items():",
+    f'    got = urllib.request.urlopen("https://raw.githubusercontent.com/ManitHacks/Causal-Multimodal-Reinforcement-Learning-for-Robust-Path-Planning-and-Control-in-Automated-Driving/{COMMIT}/models/" + name).read()',
+    "    assert hashlib.sha256(got).hexdigest() == want, name", '    (CODE / "models" / name).write_bytes(got)',
+    'code, out = sh(f"uv pip install -q --python {VENV}/bin/python torch --index-url https://download.pytorch.org/whl/cpu && "',
+    '               f"uv pip install -q --python {VENV}/bin/python gymnasium pillow numpy && cd {CODE} && {VENV}/bin/python -c \'import cmdrive.carla_causal\'", 1200)',
+    'record("model_code", code == 0, "ready" if code == 0 else out[-1500:])', ""])
+lavapipe = """GPU = bool(vk_env)
+if not GPU:  # Mesa's software Vulkan draws on the CPU
+    sh("export DEBIAN_FRONTEND=noninteractive; apt-get install -y -qq mesa-vulkan-drivers", 600)
+    icd = next(iter(sorted(Path("/usr/share/vulkan/icd.d").glob("lvp_icd*.json"))), None)
+    print("software Vulkan:", icd)
+    vk_env = {"VK_ICD_FILENAMES": str(icd), "VK_DRIVER_FILES": str(icd)}
+"""
+causal_run = lavapipe + stop_code + '''
+
+RUN, server, drawing, faults = OUT / "causal", None, None, []
+RUN.mkdir(exist_ok=True)
+T0 = time.time()
+
+
+def start_server(draw, town=None):
+    """CARLA, already in the town the next step needs: loading another one later made it crash while drawing."""
+    town = town or ("Town04" if GPU or not draw else "Town10HD_Opt")
+    global server, drawing
+    if server and server.poll() is None:
+        if (draw, town) == drawing:
+            return
+        stop(server)
+    drawing = draw, town
+    env = " ".join(f"{k}={v}" for k, v in {**vk_env, "OMP_PROC_BIND": "FALSE"}.items())
+    small = "" if GPU else " -windowed -ResX=64 -ResY=64"
+    cmd = (f"cd {CARLA} && exec runuser -u carla -- env -u DISPLAY HOME=/home/carla {env} stdbuf -oL -eL "
+           f"./CarlaUE4.sh {'-RenderOffScreen -quality-level=Low' + small if draw else '-nullrhi'} -nosound -carla-rpc-port=2000")
+    ini = CARLA / "CarlaUE4/Config/DefaultEngine.ini"  # the map CARLA opens with
+    if ini.exists():
+        text, n = re.subn(r"(?m)^(GameDefaultMap|ServerDefaultMap)=.*$", lambda m: f"{m[1]}=/Game/Carla/Maps/{town}.{town}", ini.read_text())
+        ini.write_text(text)
+        print(f"first map set to {town} in {n} places", flush=True)
+    log = open(OUT / f"server_{int(time.time() - T0)}.log", "w")
+    server = subprocess.Popen(["bash", "-c", cmd], stdout=log, stderr=log, start_new_session=True)
+
+
+def go(name, cmd, limit_min, tries=1, town=None):
+    """Run one step, show what it prints, and carry on with the next step even if it fails."""
+    for k in range(tries):
+        if "-m cmdrive.carla_causal" in cmd:
+            start_server("--no-camera" not in cmd and " roads " not in cmd, town)
+        print(f"\\n=== {name}, {(time.time() - T0) / 60:.0f} min after the start", flush=True)
+        t, shown, log = time.time(), 0, OUT / f"step_{name}.log"
+        with open(log, "w") as f:
+            again = " --resume" if k and "-m cmdrive.carla_causal" in cmd else ""
+            p = subprocess.Popen(["bash", "-c", f"cd {CODE} && exec {cmd}{again}"], stdout=f, stderr=f, start_new_session=True)
+            while p.poll() is None and time.time() - t < limit_min * 60:
+                time.sleep(3)
+                lines = log.read_text(errors="replace").splitlines()
+                print("\\n".join(lines[shown:]), end="\\n" if lines[shown:] else "", flush=True)
+                shown = len(lines)
+        ok = p.poll() == 0
+        if p.poll() is None:
+            stop(p)
+        print("\\n".join(log.read_text(errors="replace").splitlines()[shown:]))
+        if not ok:
+            print("--- end of the server's log:", max(OUT.glob("server_*.log"), key=os.path.getmtime).read_text(errors="replace")[-1500:] if server else "")
+        print(f"{name}: {'done' if ok else 'FAILED'} in {(time.time() - t) / 60:.1f} min, server {'running' if server and server.poll() is None else 'not running'}", flush=True)
+        if ok:
+            return True
+        if server and "-m cmdrive.carla_causal" in cmd:
+            stop(server)
+    faults.append(name)
+    return False
+
+
+PY, W = f"{VENV}/bin/python -u -m cmdrive.carla_causal", f"--out {RUN} --reply {300 if GPU else 1200} --patience {90 if GPU else 1200}" + (" --keep-drawing" if GPU else "")
+KINDS = ("causal", "plain")
+
+
+def learn(seed, how):
+    return all([go(f"learn_{m}_s{seed}", f"{sys.executable} -u -m cmdrive.lane_choice {m} --data {RUN}/drives --start models/camera_{m}_s{seed}.pt "
+                                         f"--out {RUN}/carla_{m}_s{seed}.pt --seed {seed} {how}", 60) for m in KINDS])
+
+
+if ready("download", "python_client", "model_code"):
+    old = lambda s: " ".join(f"models/camera_{m}_s{s}.pt" for m in KINDS)
+    new = lambda s: " ".join(f"{RUN}/carla_{m}_s{s}.pt" for m in KINDS)
+    if go("roads", f"{PY} roads {W}", 60, 2) and GPU:
+        for extra in ("", " --opt"):  # if the usual map of the test town does not work, use the one built in layers
+            home, away = (json.loads((RUN / "roads.json").read_text())[f"{k}_town"] + extra.replace(" --opt", "_Opt") for k in ("train", "test"))
+            if go("screen" + extra.replace(" --", "_"), f"{PY} screen {W}{extra}", 40, 40, away):
+                break
+        W += extra
+        go("lights", f"{PY} lights {W} --settle 4 --label test_town", 20, 2, away)
+        go("lights_practice_town", f"{PY} lights {W} --settle 4 --label practice_town --practice-town", 20, 2, home)
+        go("before_s0", f"{PY} test {old(0)} {W}", 60, 12, away)
+        if go("record", f"{PY} record {W} --drives 800 --minutes 200", 240, 20, home):
+            if learn(0, "--steps 3000 --mirror --lr 1e-4"):
+                filmed = 0
+                for k in range(6):  # two roads, the first ones on which CARLA does not crash
+                    filmed += filmed < 2 and go(f"film_road{k}", f"{PY} film {new(0)} {W} --film-roads {k}", 30, 2, away)
+                go("after_s0", f"{PY} test {new(0)} {W}", 60, 12, away)
+            for seed in (1, 2):  # the other two copies of each model, trained from scratch with another seed
+                go(f"before_s{seed}", f"{PY} test {old(seed)} {W}", 60, 12, away)
+                if learn(seed, "--steps 3000 --mirror --lr 1e-4"):
+                    go(f"after_s{seed}", f"{PY} test {new(seed)} {W}", 60, 12, away)
+    elif "roads" not in faults:  # a rehearsal: whole drives with graphics off, then a few moments with real pictures
+        go("drives_no_pictures", f"{PY} test models/camera_causal_s0.pt {W} --roads 3 --no-camera", 60)
+        go("record_no_pictures", f"{PY} record {W} --drives 6 --no-camera", 60)
+        size = "--moments 2 --settle 3 --bare"
+        go("before", f"{PY} test models/camera_causal_s0.pt {W} {size} --roads 1", 90, 2)
+        if go("record", f"{PY} record {W} {size} --drives 2", 90, 2) and learn(0, "--steps 5 --batch 4"):
+            go("film", f"{PY} film {RUN}/carla_causal_s0.pt {W} {size} --film-size 320 180", 90, 2)
+    stop(server)
+    record("causal", not faults, "all steps done" if not faults else "failed: " + ", ".join(faults))
+'''
+causal_table = '''from IPython.display import Image, Video, display
+tests = {f: json.loads(f.read_text())["episodes"] for f in sorted(RUN.glob("test_*.json"))}
+shared = set.intersection(*[{x["road"] for x in r if x["aligned"]} & {x["road"] for x in r if not x["aligned"]} for r in tests.values()]) if tests else set()
+print(len(shared), "roads finished by every model")
+for f, r in tests.items():
+    r = [x for x in r if x["road"] in shared]
+    for light in (True, False):
+        e = [x for x in r if x["aligned"] == light]
+        print(f.stem, "normal " if light else "flipped", {k: f"{sum(x[k] for x in e)} of {len(e)}" for k in ("arrive_dest", "crash", "out_of_road", "max_step")})
+for f in sorted(RUN.glob("*.png")):
+    print(f.name)
+    display(Image(str(f), width=600))
+for f in sorted(RUN.glob("*.mp4")):
+    print(f.name)
+    display(Video(str(f), embed=True, width=640))
+for d in RUN.glob("road*_*"):
+    if d.is_dir():
+        shutil.rmtree(d)
+print(sh(f"du -sh {RUN}/*", 30)[1])
+'''
+causal_cells = [cell("markdown", causal_intro), *setup, cell("markdown", "## 4. The model\n\nCopied from the project by `tools/build_carla_notebook.py`; the trained models come from its public repository."),
+                cell("code", causal_write), cell("markdown", "## 5. Drive, practise, drive again"), cell("code", "import sys\n" + causal_run), cell("markdown", "## 6. Results"), cell("code", causal_table)]
+
 cells = [cell("markdown", intro), *setup, cell("markdown", "## 4. The planner\n\nCopied from the project by `tools/build_carla_notebook.py`."),
          cell("code", write), cell("markdown", "## 5. Drive the city"), cell("code", run), cell("markdown", "## 6. Results"), cell("code", table)]
-for name, group in (("carla_city_test", cells), ("carla_film", film_cells)):
+for name, group in (("carla_city_test", cells), ("carla_film", film_cells), ("carla_causal", causal_cells)):
     group = [c | dict(id=f"city-{i}") for i, c in enumerate(group)]
     out = ROOT / f"{name}.ipynb"
     out.write_text(json.dumps({**note, "cells": group}, indent=1) + "\n")
