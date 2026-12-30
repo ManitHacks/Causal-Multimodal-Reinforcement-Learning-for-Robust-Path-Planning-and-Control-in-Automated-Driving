@@ -21,7 +21,7 @@ A driving stack for simulated city traffic: a predictive planner, PPO on top of 
 | 4 | **Causal method**, false clue as a number | Done, three seeds |
 | 4b | **Causal method on camera + LiDAR**, false clue inside the picture | Done, three seeds; learned from recorded drives (offline RL) |
 | 4c | The causal camera + LiDAR model in CARLA | Done, three seeds; random-light training not compared there |
-| 4d | The same models with slow cars in both lanes | In progress |
+| 4d | The same models with slow cars in both lanes | Done, three seeds; a simple LiDAR rule does equally well |
 | 5 | More seeds for the city and fusion drivers, SAC and DDPG comparison | Not started |
 
 ## Results
@@ -108,7 +108,22 @@ The same lighting test on a CARLA motorway, in a town that was not used for prac
 - **The method holds in a second, more realistic simulator.** In normal light the two look equally good; when the light flips, plain finishes nothing.
 - **Causal needed practice in CARLA.** Straight from MetaDrive it finished about three in four drives.
 - **The first practice failed:** causal ended up always picking the right lane. Practising on mirrored roads as well, and learning more slowly, fixed it.
-- **Still open:** one crash in the 51 flipped drives, no comparison with random-light training in CARLA, and no scores yet with slow cars in both lanes.
+- **Still open:** one crash in the 51 flipped drives and no comparison with random-light training in CARLA.
+
+**With slow cars in both lanes**, the same models were tested without further training:
+
+![The causal camera + LiDAR model passing slow cars at night in CARLA](docs/media/carla_causal_night.gif)
+
+*The causal model (seed 0) at night, shown at 3x speed and brightened. It passes one car on its left, changes lane, then passes the others on its right. [Full drive, 44 seconds](results/carla/causal_two_lane_night.mp4).*
+
+| Driver | LiDAR | Arrived | Crashed |
+|---|---|---|---|
+| Causal | Working | 98 of 98 | 0 |
+| Causal | Out half the time | 96 of 96 | 0 |
+| Plain | Working | 20 of 96 | 10 |
+| Simple LiDAR rule | Working | 34 of 34 | 0 |
+
+This traffic is light, with cars 25-40 m apart, and the simple rule passes it too. So it shows that causal copes with traffic it never practised in, not that learning is needed there.
 
 Details: [CARLA lighting test](results/carla/CARLA_CAUSAL_RESULTS.md).
 

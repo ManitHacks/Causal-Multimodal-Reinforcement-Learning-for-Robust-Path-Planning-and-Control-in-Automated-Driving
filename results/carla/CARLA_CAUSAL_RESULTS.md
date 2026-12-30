@@ -54,9 +54,20 @@ The cause was found by repeating the practice outside CARLA on 256 of the record
 - Mirroring does most of the repair. Learning three times more slowly alone does not prevent the collapse, but it reduces the lean to the right.
 - **Without LiDAR every version was close to guessing** (48-59%), so the camera was hardly used. This was measured with 256 practice drives and not repeated for the final models. They can still finish because LiDAR comes back on other decisions.
 
-## Two-lane traffic (still to come)
+## Two-lane traffic
 
-`carla_traffic.ipynb` drives and films the same models, without further training, with slow cars in both lanes. No scores yet.
+`carla_traffic.ipynb` drives and films the same models, without further training, with slow cars in both lanes: each in a random lane, 25-40 m apart. Every road is driven by day and by night. [Film of one night drive](causal_two_lane_night.mp4).
+
+| Driver | LiDAR | Arrived | Crashed | Ran out of time | Cars passed per drive |
+|---|---|---|---|---|---|
+| Causal, seeds 0, 1, 2 | Working | 34 of 34, 32 of 32, 32 of 32 | 0 | 0 | 4.2, 4.5, 4.3 |
+| Causal, seeds 0, 1, 2 | Out half the time | 32 of 32 each | 0 | 0 | 4.0, 4.1, 4.0 |
+| Plain, seeds 0, 1, 2 | Working | 5, 8, 7 of 32 | 7, 2, 1 | 20, 22, 24 | 1.7, 2.1, 1.7 |
+| Simple LiDAR rule | Working | 34 of 34 | 0 | 0 | 4.5 |
+
+- **The simple rule does equally well,** so this traffic does not need a learned driver.
+- Plain and the rule were not tested with LiDAR cutting out.
+- Roads 10, 11, 16 and 19 of 20 are left out because CARLA itself crashed there. Causal seed 0 and the rule had finished road 16 with LiDAR working before it was dropped, which gives them 34 drives.
 
 ## Simplifications
 

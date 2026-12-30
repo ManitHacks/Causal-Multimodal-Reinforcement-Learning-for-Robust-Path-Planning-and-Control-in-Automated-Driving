@@ -271,7 +271,7 @@ With the last change, all three causal seeds finish 16 or 17 of 17 roads in flip
 ```bash
 .venv/bin/python tools/build_carla_notebook.py   # rebuild the notebook after changing the code
 .venv/bin/python -m pytest tests/test_carla_causal.py   # runs all steps with a small stand-in for CARLA
-# slow cars in both lanes, with a CARLA server running and models/roads from the run above (not scored yet)
+# slow cars in both lanes, with a CARLA server running and models/roads from the run above
 .venv/bin/python -m cmdrive.carla_causal test rule --out runs/carla_causal --traffic both --lidar-dropout 0
 # the corrected practice, on drives recorded in CARLA
 .venv/bin/python -m cmdrive.lane_choice causal --data runs/carla_causal/drives --start models/camera_causal_s0.pt --out runs/carla_causal/carla_causal_s0.pt --steps 3000 --mirror --lr 1e-4
