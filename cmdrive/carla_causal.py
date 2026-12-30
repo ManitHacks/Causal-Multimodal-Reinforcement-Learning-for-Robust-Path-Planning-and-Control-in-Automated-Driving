@@ -9,6 +9,9 @@ every 3 s from a camera picture, LiDAR and a lane map; steering and braking are 
     test    drive the test roads in normal and in flipped light
     film    the same, filmed from behind
 
+With `--traffic both`, slow cars are in both lanes, each in a random one, as in MetaDrive's busy traffic (shortcut.py). No lane is then
+the blocked one, and "normal" and "flipped" only mean the two kinds of light. The models never practised in this traffic.
+
 Two simplifications: only LiDAR points on cars are kept (as in MetaDrive, where rays pass the ground and walls), and the slow
 cars are moved along their lane at a steady speed.
 """
@@ -209,6 +212,7 @@ class Scene:
     """Our car, the slow cars and the sensors on one road."""
 
     def __init__(self, world, road, blocked, seed):
+        """`blocked` is the lane with the slow cars; None puts them in both."""
         self.world, self.road, self.blocked = world, road, blocked
         self.rng, self.lib = random.Random(seed), world.get_blueprint_library()
         self.actors, self.feeds, self.hits, self.camera = [], [], [], None
@@ -231,12 +235,13 @@ class Scene:
             bp = self.rng.choice(models)
             if bp.has_attribute("color"):
                 bp.set_attribute("color", self.rng.choice(bp.get_attribute("color").recommended_values))
-            car = self.world.spawn_actor(bp, road.pose(self.blocked, s, 0.3))
+            lane = self.rng.randrange(2) if self.blocked is None else self.blocked
+            car = self.world.spawn_actor(bp, road.pose(lane, s, 0.3))
             self.actors.append(car)
             car.set_simulate_physics(False)
             car.set_light_state(lights(lights.Position))
-            self.slow.append([car, float(s), 2 * car.bounding_box.extent.x, 2 * car.bounding_box.extent.y])
-            s += self.rng.uniform(30, 45)
+            self.slow.append([car, float(s), 2 * car.bounding_box.extent.x, 2 * car.bounding_box.extent.y, lane])
+            s += self.rng.uniform(*((25, 40) if self.blocked is None else (30, 45)))
         bump = self.world.spawn_actor(self.lib.find("sensor.other.collision"), carla.Transform(), attach_to=self.ego)
         self.actors.append(bump)
         bump.listen(self.hits.append)
@@ -266,8 +271,8 @@ class Scene:
         self.cloud = self.sensors.tick(self.frame)
 
     def place(self):
-        for car, s, _, _ in self.slow:
-            car.set_transform(self.road.pose(self.blocked, s) if s < ROAD_M - 5 else self.road.pose(self.blocked, ROAD_M - 5, -30.0))
+        for car, s, _, _, lane in self.slow:
+            car.set_transform(self.road.pose(lane, s) if s < ROAD_M - 5 else self.road.pose(lane, ROAD_M - 5, -30.0))
 
     def look(self, spot=None):
         """A front camera like the one in MetaDrive: 0.8 m ahead of the middle, 2.04 m up, 5 degrees down, 65 degrees wide."""
@@ -311,7 +316,8 @@ class Scene:
             self.tick()
             self.steps += 1
             off = [p.locate(me.position, s)[1] for p, s in zip(self.road.paths, m.s)]
-            self.steps_blocked += abs(off[self.blocked]) < abs(off[1 - self.blocked])
+            if self.blocked is not None:
+                self.steps_blocked += abs(off[self.blocked]) < abs(off[1 - self.blocked])
             total += m.s[LEFT] - was + 0.1 * me.speed * 3.6 / 80
             if self.hits or self.touching():
                 end, bonus = "crash", -5
@@ -327,8 +333,8 @@ class Scene:
 
     def touching(self):
         me, c, s = self.agent, math.cos(self.agent.heading_theta), math.sin(self.agent.heading_theta)
-        for _, along, length, width in self.slow:
-            d = self.road.paths[self.blocked].at(along)[0] - me.position
+        for _, along, length, width, lane in self.slow:
+            d = self.road.paths[lane].at(along)[0] - me.position
             if along < ROAD_M - 5 and abs(d[0] * c + d[1] * s) < (length + me.LENGTH) / 2 and abs(d[1] * c - d[0] * s) < (width + me.WIDTH) / 2:
                 return True
         return False
@@ -338,9 +344,12 @@ class Scene:
         a = np.arange(BEAMS) * 2 * math.pi / BEAMS
         return float((self.cloud * REACH)[(np.cos(a) > 0.5) & (self.cloud < 0.999)].min(initial=999))
 
-    def ahead(self):
+    def ahead(self, lanes=(LEFT, RIGHT)):
         """True distance to the next slow car along the road, to check the LiDAR against."""
-        return min([s - self.body.m.s[self.blocked] for _, s, _, _ in self.slow if s > self.body.m.s[self.blocked]] + [999.0])
+        return min([s - self.body.m.s[lane] for _, s, _, _, lane in self.slow if lane in lanes and s > self.body.m.s[lane]] + [999.0])
+
+    def passed(self):
+        return sum(s < self.body.m.s[lane] for _, s, _, _, lane in self.slow)
 
     def close(self):
         why = sys.exc_info()[1]
@@ -492,9 +501,23 @@ def film_from_behind(scene, folder, a):
     scene.actors.append(cam)
 
 
+def simple_rule(image, points, lanes, ego):
+    """Goes where LiDAR shows more room, and stays in its lane when LiDAR shows nothing. Shows whether the traffic can be passed at all."""
+    lanes = lanes[0].numpy()
+    lane = RIGHT if lanes.reshape(3, 6, 12)[0, 0, 8] else LEFT  # there is a lane to our left
+    move = rule(points[0].numpy(), lanes, None) or 0
+    return None, torch.tensor([float(lane + move - LEFT) * 2 - 1])
+
+
+def driver(file):
+    return simple_rule if file.name == "rule" else load(file)
+
+
 def drive(world, road, model, aligned, a, film=None):
     blocked = road.number % 2
     night = (blocked == LEFT) == aligned
+    if a.traffic == "both":
+        blocked = None
     rendering(world, not a.no_camera)
     scene = Scene(world, road, blocked, road.number)
     try:
@@ -511,13 +534,13 @@ def drive(world, road, model, aligned, a, film=None):
             with torch.inference_mode():
                 lead = float(model(*[torch.as_tensor(x)[None] for x in (image, *scene.sense(blind))])[1][0])
             log.append(dict(t=round(scene.steps * DT, 1), lane="LR"[scene.body.m.lane], choice="LR"[int(lead > 0)], lead=round(lead, 3), lidar=not blind,
-                            kmh=round(scene.agent.speed * 3.6, 1), next_car=round(scene.ahead(), 1), lidar_sees=round(scene.nearest(), 1), brakes_see=round(min(front_gap(scene.cloud), 999), 1)))
+                            kmh=round(scene.agent.speed * 3.6, 1), next_car=round(scene.ahead(), 1), next_left=round(scene.ahead((LEFT,)), 1), next_right=round(scene.ahead((RIGHT,)), 1), lidar_sees=round(scene.nearest(), 1), brakes_see=round(min(front_gap(scene.cloud), 999), 1)))
             if film and len(log) % 4 == 1:
                 from PIL import Image
                 Image.fromarray(image).save(film.parent / f"{film.name}_seen_{len(log)}.png")
             _, end = scene.step(int(lead > 0))
         return dict(road=road.number, aligned=aligned, night=night, blocked_lane=blocked, seconds=round(scene.steps * DT, 1), metres=round(scene.body.m.s[LEFT]),
-                    blocked_share=scene.steps_blocked / max(scene.steps, 1), **{k: end == k for k in ("arrive_dest", "crash", "out_of_road", "max_step")}, choices=log)
+                    blocked_share=scene.steps_blocked / max(scene.steps, 1), passed=scene.passed(), slow_cars=len(scene.slow), **{k: end == k for k in ("arrive_dest", "crash", "out_of_road", "max_step")}, choices=log)
     finally:
         scene.close()
 
@@ -560,7 +583,7 @@ def screen(world, world_map, spots, a):
 
 def test(world, world_map, spots, a):
     for file in a.models:
-        model, rows, t, faults, out = load(file), [], time.time(), 0, a.out / f"test_{file.stem}.json"
+        model, rows, t, faults, out = driver(file), [], time.time(), 0, a.out / f"test_{file.stem}.json"
         if a.resume and out.exists():
             rows = json.loads(out.read_text())["episodes"]
         done = {(r["road"], r["aligned"]) for r in rows}
@@ -579,7 +602,7 @@ def test(world, world_map, spots, a):
                     if faults > 5:
                         raise
                     continue
-                out.write_text(json.dumps(dict(model=file.name, lidar_dropout=a.lidar_dropout, not_run=faults, episodes=rows), indent=1) + "\n")
+                out.write_text(json.dumps(dict(model=file.name, lidar_dropout=a.lidar_dropout, traffic=a.traffic, not_run=faults, episodes=rows), indent=1) + "\n")
         share = {n: f"{sum(r['arrive_dest'] for r in rows if r['aligned'] == v)} arrived, {sum(r['crash'] for r in rows if r['aligned'] == v)} crashed "
                     f"of {sum(r['aligned'] == v for r in rows)}" for n, v in (("normal", True), ("flipped", False))}
         print(f"{file.stem}: {share} in {(time.time() - t) / 60:.0f} min", flush=True)
@@ -595,7 +618,7 @@ def film(world, world_map, spots, a):
                 if a.resume and (a.out / f"{name}.mp4").exists():
                     continue
                 shutil.rmtree(a.out / name, ignore_errors=True)
-                got = drive(world, open_road(world_map, spots, 10000 + number), load(file), aligned, a, film=a.out / name)
+                got = drive(world, open_road(world_map, spots, 10000 + number), driver(file), aligned, a, film=a.out / name)
                 (a.out / f"{name}.json").write_text(json.dumps(got, indent=1) + "\n")
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "10", "-pattern_type", "glob", "-i", str(a.out / name / "*.jpg"),
                                 "-pix_fmt", "yuv420p", "-crf", "20", str(a.out / f"{name}.mp4")])
@@ -617,6 +640,7 @@ def main():
     p.add_argument("--moments", type=int, default=99, help="cut every drive short after this many lane choices")
     p.add_argument("--settle", type=int, default=8, help="simulator steps to wait after changing the light")
     p.add_argument("--lidar-dropout", type=float, default=0.5)
+    p.add_argument("--traffic", choices=("one_lane", "both"), default="one_lane")
     p.add_argument("--no-camera", action="store_true", help="grey pictures, to try everything else where drawing is too slow")
     p.add_argument("--film-roads", type=int, nargs="+", default=[0])
     p.add_argument("--film-size", type=int, nargs=2, default=(1280, 720))

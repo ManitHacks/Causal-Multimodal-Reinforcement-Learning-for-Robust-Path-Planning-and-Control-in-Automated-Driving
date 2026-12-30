@@ -204,7 +204,7 @@ if not GPU:  # Mesa's software Vulkan draws on the CPU
     print("software Vulkan:", icd)
     vk_env = {"VK_ICD_FILENAMES": str(icd), "VK_DRIVER_FILES": str(icd)}
 """
-causal_run = lavapipe + stop_code + '''
+helpers = lavapipe + stop_code + '''
 
 RUN, server, drawing, faults = OUT / "causal", None, None, []
 RUN.mkdir(exist_ok=True)
@@ -265,7 +265,8 @@ def go(name, cmd, limit_min, tries=1, town=None):
 
 PY, W = f"{VENV}/bin/python -u -m cmdrive.carla_causal", f"--out {RUN} --reply {300 if GPU else 1200} --patience {90 if GPU else 1200}" + (" --keep-drawing" if GPU else "")
 KINDS = ("causal", "plain")
-
+'''
+causal_run = helpers + '''
 
 def learn(seed, how):
     return all([go(f"learn_{m}_s{seed}", f"{sys.executable} -u -m cmdrive.lane_choice {m} --data {RUN}/drives --start models/camera_{m}_s{seed}.pt "
@@ -327,9 +328,57 @@ print(sh(f"du -sh {RUN}/*", 30)[1])
 causal_cells = [cell("markdown", causal_intro), *setup, cell("markdown", "## 4. The model\n\nCopied from the project by `tools/build_carla_notebook.py`; the trained models come from its public repository."),
                 cell("code", causal_write), cell("markdown", "## 5. Drive, practise, drive again"), cell("code", "import sys\n" + causal_run), cell("markdown", "## 6. Results"), cell("code", causal_table)]
 
+traffic_intro = """# The causal camera + LiDAR model in two-lane traffic
+
+Slow cars in both lanes of a motorway, each in a random one. The models practised in CARLA with slow cars in one lane only, and are not
+trained any further here. They come from the output of the `carla_causal` run, which has to be attached as an input.
+
+Set **Internet** on and use a **GPU T4 x2**.
+"""
+traffic_run = helpers + '''
+found = sorted(Path("/kaggle/input").rglob("carla_causal_s0.pt"))
+record("carla_models", bool(found), str(found[:1]))
+if ready("download", "python_client", "model_code", "carla_models") and GPU:
+    for f in found[0].parent.glob("carla_*_s?.pt"):
+        shutil.copy(f, RUN)
+    away = json.loads((found[0].parent / "roads.json").read_text())["test_town"]
+    for name in ("clear", "fog"):  # the same roads as in the lighting test, without those on which CARLA crashed
+        (RUN / name).mkdir(exist_ok=True)
+        for f in ("roads.json", "crashes.json"):
+            if (found[0].parent / f).exists():
+                shutil.copy(found[0].parent / f, RUN / name)
+    all_of = lambda kind: " ".join(f"{RUN}/carla_{kind}_s{s}.pt" for s in range(3))
+    # clear: LiDAR always works. fog: it gives the model nothing on half of the decisions, as in the lighting test
+    how = {name: W.replace(f"--out {RUN} ", f"--out {RUN}/{name} ") + f" --traffic both --lidar-dropout {share}" for name, share in (("clear", 0), ("fog", 0.5))}
+    two = f"{RUN}/carla_causal_s0.pt {RUN}/carla_causal_s1.pt"
+    go("film_clear", f"{PY} film {two} {how['clear']} --film-roads 0 1", 40, 6, away)
+    go("film_fog", f"{PY} film {RUN}/carla_causal_s0.pt {how['fog']} --film-roads 0 1", 40, 6, away)
+    go("rule_clear", f"{PY} test rule {how['clear']}", 40, 12, away)
+    go("causal_clear", f"{PY} test {all_of('causal')} {how['clear']}", 60, 12, away)
+    go("causal_fog", f"{PY} test {all_of('causal')} {how['fog']}", 60, 12, away)
+    go("plain_clear", f"{PY} test {all_of('plain')} {how['clear']}", 60, 12, away)
+    stop(server)
+    record("traffic", not faults, "all steps done" if not faults else "failed: " + ", ".join(faults))
+'''
+traffic_table = '''from IPython.display import Video, display
+for f in sorted(RUN.glob("*/test_*.json")):
+    r = json.loads(f.read_text())["episodes"]
+    print(f.parent.name, f.stem, {k: f"{sum(x[k] for x in r)} of {len(r)}" for k in ("arrive_dest", "crash", "out_of_road", "max_step")},
+          "cars passed per drive", round(sum(x["passed"] for x in r) / max(len(r), 1), 1))
+for f in sorted(RUN.glob("*/*.mp4")):
+    print(f.parent.name, f.name)
+    display(Video(str(f), embed=True, width=640))
+for d in RUN.glob("*/road*_*"):
+    if d.is_dir():
+        shutil.rmtree(d)
+print(sh(f"du -sh {RUN}/*", 30)[1])
+'''
+traffic_cells = [cell("markdown", traffic_intro), *setup, cell("markdown", "## 4. The model\n\nCopied from the project by `tools/build_carla_notebook.py`."), cell("code", causal_write),
+                 cell("markdown", "## 5. Drive"), cell("code", "import sys\n" + traffic_run), cell("markdown", "## 6. Results"), cell("code", traffic_table)]
+
 cells = [cell("markdown", intro), *setup, cell("markdown", "## 4. The planner\n\nCopied from the project by `tools/build_carla_notebook.py`."),
          cell("code", write), cell("markdown", "## 5. Drive the city"), cell("code", run), cell("markdown", "## 6. Results"), cell("code", table)]
-for name, group in (("carla_city_test", cells), ("carla_film", film_cells), ("carla_causal", causal_cells)):
+for name, group in (("carla_city_test", cells), ("carla_film", film_cells), ("carla_causal", causal_cells), ("carla_traffic", traffic_cells)):
     group = [c | dict(id=f"city-{i}") for i, c in enumerate(group)]
     out = ROOT / f"{name}.ipynb"
     out.write_text(json.dumps({**note, "cells": group}, indent=1) + "\n")

@@ -69,6 +69,16 @@ def test_records_twins_and_drives_the_stand_in_road(tmp_path):
     assert len(near) > 3 and all(abs(a - 2.4 - b) < 2 for a, b in near)  # LiDAR agrees with where the cars are
 
 
+def test_two_lane_traffic_can_be_passed(tmp_path):
+    run("roads", "--out", tmp_path)
+    run("test", "rule", "--out", tmp_path, "--roads", 3, "--lidar-dropout", 0, "--no-camera", "--traffic", "both")
+    rows = json.loads((tmp_path / "test_rule.json").read_text())["episodes"]
+    assert len(rows) == 6 and all(r["arrive_dest"] and r["passed"] >= 3 and r["blocked_lane"] is None for r in rows)
+    for r in rows:  # cars in both lanes, and the way through changes sides
+        assert min(c["next_left"] for c in r["choices"]) < 60 > min(c["next_right"] for c in r["choices"])
+        assert len({c["choice"] for c in r["choices"]}) == 2
+
+
 def test_mirrored_moments_swap_the_lanes():
     import torch
     from cmdrive.lane_choice import mirrored
